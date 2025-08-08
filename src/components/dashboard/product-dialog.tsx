@@ -224,7 +224,13 @@ export function ProductDialog({ product, open, onOpenChange }: ProductDialogProp
         </DialogHeader>
         <Form {...form}>
           <form action={submitFormAction} className="space-y-4">
-             <input type="hidden" {...form.register('id')} />
+             <FormField
+                control={form.control}
+                name="id"
+                render={({ field }) => (
+                  <Input type="hidden" {...field} />
+                )}
+              />
 
             <FormField
               control={form.control}
