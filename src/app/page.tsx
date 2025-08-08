@@ -56,8 +56,8 @@ export default function Home() {
           </p>
           <div className="mt-10">
             <Button size="lg" asChild>
-              <Link href="/dashboard">
-                Go to Your Dashboard
+              <Link href="/preview/single_user">
+                View Your Showcase
                 <ArrowRight className="ml-2 h-5 w-5" />
               </Link>
             </Button>
