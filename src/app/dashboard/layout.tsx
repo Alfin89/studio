@@ -37,7 +37,7 @@ import { useToast } from '@/hooks/use-toast';
 import { getProfile } from '@/lib/db';
 import { Profile } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
-import { logout } from '@/lib/auth';
+import { logout } from '@/lib/auth-client';
 import { useRouter } from 'next/navigation';
 
 export default function DashboardLayout({
@@ -203,5 +203,3 @@ export default function DashboardLayout({
     </SidebarProvider>
   );
 }
-
-    

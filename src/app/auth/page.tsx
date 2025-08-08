@@ -3,7 +3,7 @@
 
 import { useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { onAuthStateChanged } from '@/lib/auth';
+import { onAuthStateChanged } from '@/lib/auth-client';
 import { setCookie, deleteCookie } from 'cookies-next';
 
 export default function AuthPage() {
@@ -43,5 +43,3 @@ export default function AuthPage() {
     </div>
   );
 }
-
-    
