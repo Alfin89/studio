@@ -3,9 +3,9 @@
 
 import { collection, getDocs, doc, getDoc, setDoc, runTransaction, deleteDoc, updateDoc, increment, addDoc, writeBatch, query, orderBy } from 'firebase/firestore';
 import { db } from './firebase';
-import { initialProducts } from './data';
 import type { Product, Profile } from './types';
 import { headers } from 'next/headers';
+import { getAdminApp } from './firebase-admin';
 
 export async function getUserId(userIdOverride?: string): Promise<string | null> {
     if (userIdOverride) return userIdOverride;
@@ -15,7 +15,6 @@ export async function getUserId(userIdOverride?: string): Promise<string | null>
         const idToken = authorization.split('Bearer ')[1];
         try {
             const { getAuth } = await import('firebase-admin/auth');
-            const { getAdminApp } = await import('./firebase-admin');
             const adminApp = getAdminApp();
             const decodedToken = await getAuth(adminApp).verifyIdToken(idToken);
             return decodedToken.uid;
@@ -41,18 +40,20 @@ export async function getProducts(userIdOverride?: string): Promise<Product[]> {
     const productSnapshot = await getDocs(q);
     const productList = productSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Product));
     
+    // If no products exist, create one example product to get the user started.
     if (productList.length === 0) {
-      console.log(`No products found for user ${userId}, initializing with default products.`);
-      const batch = writeBatch(db);
-      const initialProductsWithOrder = initialProducts.map((p, index) => ({...p, order: index}));
-      initialProductsWithOrder.forEach(product => {
-        const newProductRef = doc(collection(db, 'users', userId, 'products'));
-        batch.set(newProductRef, product);
-      });
-      await batch.commit();
-      
-      const newSnapshot = await getDocs(q);
-      return newSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Product));
+      console.log(`No products found for user ${userId}, initializing with a single example product.`);
+      const exampleProduct: Omit<Product, 'id'> = {
+        name: 'Example Product',
+        description: 'This is an example product. You can edit or delete it from your dashboard.',
+        imageUrl: 'https://placehold.co/600x400.png',
+        affiliateLink: '#',
+        clicks: 0,
+        conversions: 0,
+        order: 0,
+      };
+      const newProductRef = await addDoc(productsCol, exampleProduct);
+      return [{ id: newProductRef.id, ...exampleProduct }];
     }
 
     return productList;
@@ -86,8 +87,8 @@ export async function getProfile(userIdOverride?: string): Promise<Profile | nul
 }
 
 // Function to update the user profile.
-export async function updateProfile(profile: Omit<Profile, 'email'>, userIdOverride?: string): Promise<{ success: boolean; message: string }> {
-  const userId = await getUserId(userIdOverride);
+export async function updateProfile(profile: Omit<Profile, 'email'>): Promise<{ success: boolean; message: string }> {
+  const userId = await getUserId();
   if (!userId) return { success: false, message: 'Authentication required.' };
 
   try {
@@ -247,3 +248,4 @@ export async function trackProductConversion(productId: string): Promise<{ succe
     return { success: false, message: 'Failed to track conversion.' };
   }
 }
+
