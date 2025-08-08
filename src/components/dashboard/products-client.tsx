@@ -210,7 +210,7 @@ function DraggableRow({ product, index, moveRow, onEdit, onDelete, onDropRow }: 
         <TableCell className="hidden md:table-cell">
           {product.conversions.toString()}
         </TableCell>
-         <TableCell className="hidden lg:table-cell">
+         <TableCell className="hidden md:table-cell">
           <Button variant="outline" size="sm" onClick={copyToClipboard}>
             <Copy className="mr-2 h-4 w-4" />
             Copy Link
@@ -229,7 +229,7 @@ function DraggableRow({ product, index, moveRow, onEdit, onDelete, onDropRow }: 
               <DropdownMenuItem onClick={() => onEdit(product)}>
                 Edit
               </DropdownMenuItem>
-               <DropdownMenuItem className="lg:hidden" onClick={copyToClipboard}>
+               <DropdownMenuItem onClick={copyToClipboard}>
                 Copy Link
               </DropdownMenuItem>
               <DropdownMenuSeparator />
@@ -351,7 +351,7 @@ export function ProductsClient() {
                   <TableHead>Name</TableHead>
                   <TableHead className="hidden md:table-cell">Clicks</TableHead>
                   <TableHead className="hidden md:table-cell">Conversions</TableHead>
-                  <TableHead className="hidden lg:table-cell">Link</TableHead>
+                  <TableHead className="hidden md:table-cell">Link</TableHead>
                   <TableHead><span className="sr-only">Actions</span></TableHead>
                 </TableRow>
               </TableHeader>
@@ -363,7 +363,7 @@ export function ProductsClient() {
                     <TableCell><Skeleton className="h-5 w-48" /></TableCell>
                     <TableCell className="hidden md:table-cell"><Skeleton className="h-5 w-16" /></TableCell>
                     <TableCell className="hidden md:table-cell"><Skeleton className="h-5 w-16" /></TableCell>
-                    <TableCell className="hidden lg:table-cell"><Skeleton className="h-8 w-24" /></TableCell>
+                    <TableCell className="hidden md:table-cell"><Skeleton className="h-8 w-24" /></TableCell>
                     <TableCell><Skeleton className="h-8 w-8 rounded-full" /></TableCell>
                   </TableRow>
                 ))}
@@ -400,7 +400,7 @@ export function ProductsClient() {
                     <TableHead>Name</TableHead>
                     <TableHead className="hidden md:table-cell">Clicks</TableHead>
                     <TableHead className="hidden md:table-cell">Conversions</TableHead>
-                    <TableHead className="hidden lg:table-cell">Link</TableHead>
+                    <TableHead className="hidden md:table-cell">Link</TableHead>
                     <TableHead>
                     <span className="sr-only">Actions</span>
                     </TableHead>
