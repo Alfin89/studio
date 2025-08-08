@@ -159,11 +159,11 @@ function CardSkeleton() {
 export default function PreviewPage() {
     return (
         <ThemeProvider
-        attribute="class"
-        defaultTheme="green"
-        enableSystem
-        disableTransitionOnChange
-      >
+          attribute="class"
+          defaultTheme="green"
+          enableSystem={false}
+          disableTransitionOnChange
+        >
         <PreviewPageContent />
       </ThemeProvider>
     )

@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { useTheme } from 'next-themes';
-import { Moon, Sun, Palette } from 'lucide-react';
+import { Moon, Sun, Palette, Check } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -26,17 +26,31 @@ const themes = [
 ];
 
 export function ThemeSwitcher() {
-  const { setTheme, theme } = useTheme();
-  
-  const [color, mode] = (theme || 'green-light').split('-');
-  const isDarkMode = mode === 'dark';
+  const { setTheme, theme, systemTheme } = useTheme();
 
-  const handleThemeChange = (newColor: string) => {
-    setTheme(`${newColor}-${isDarkMode ? 'dark' : 'light'}`);
+  const isDarkMode = 
+    theme === 'dark' || 
+    (theme === 'system' && systemTheme === 'dark');
+
+  const handleSetTheme = (newTheme: string) => {
+    if (isDarkMode) {
+      document.documentElement.classList.add('dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+    }
+    document.documentElement.className = document.documentElement.className.replace(/theme-\w+/g, '');
+    document.documentElement.classList.add(`theme-${newTheme}`);
+    setTheme(newTheme);
   };
-
+  
   const toggleDarkMode = () => {
-    setTheme(`${color}-${isDarkMode ? 'light' : 'dark'}`);
+    const newTheme = isDarkMode ? 'light' : 'dark';
+    setTheme(newTheme);
+     if (newTheme === 'dark') {
+      document.documentElement.classList.add('dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+    }
   };
 
   return (
@@ -61,9 +75,9 @@ export function ThemeSwitcher() {
             <DropdownMenuPortal>
                 <DropdownMenuSubContent>
                     {themes.map((t) => (
-                        <DropdownMenuItem key={t.value} onClick={() => handleThemeChange(t.value)}>
-                            <div className="w-4 h-4 rounded-full mr-2" style={{ backgroundColor: `hsl(var(--primary-foreground))`, border: `2px solid hsl(var(--primary))` }}></div>
+                        <DropdownMenuItem key={t.value} onClick={() => handleSetTheme(t.value)}>
                             {t.label}
+                            {theme === t.value && <Check className="ml-auto h-4 w-4" />}
                         </DropdownMenuItem>
                     ))}
                 </DropdownMenuSubContent>
