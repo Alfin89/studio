@@ -6,6 +6,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { Loader2, Sparkles, Image as ImageIcon } from 'lucide-react';
+import Image from 'next/image';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -180,6 +181,9 @@ export function ProductDialog({ product, open, onOpenChange }: ProductDialogProp
       description: '',
     },
   });
+  
+  const imageUrl = form.watch('imageUrl');
+
 
    useEffect(() => {
     if (submitState.message === '') return;
@@ -274,6 +278,17 @@ export function ProductDialog({ product, open, onOpenChange }: ProductDialogProp
                   </FormItem>
                 )}
               />
+              {imageUrl && (
+                <div className="flex justify-center rounded-lg border border-dashed border-gray-900/25 p-4">
+                    <Image
+                        src={imageUrl}
+                        alt="Product image preview"
+                        width={200}
+                        height={200}
+                        className="rounded-md object-contain"
+                    />
+                </div>
+              )}
             
             <div className="space-y-2 rounded-lg border bg-background/10 p-4">
                <FormField
