@@ -18,7 +18,6 @@ export function getAdminApp() {
     try {
         return admin.initializeApp({
             credential: admin.credential.cert(serviceAccount),
-            projectId: 'affiliate-arsenal-jofm2',
         });
     } catch (e: any) {
         // In some environments, like serverless functions, the app might be initialized

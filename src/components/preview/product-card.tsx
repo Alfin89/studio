@@ -5,28 +5,25 @@ import Image from 'next/image';
 import Link from 'next/link';
 import type { Product } from '@/lib/types';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { handleProductClick } from '@/lib/actions';
-import { useRouter } from 'next/navigation';
 
 interface ProductCardProps {
   product: Product;
+  onProductClick: () => void;
 }
 
-export function ProductCard({ product }: ProductCardProps) {
-  const router = useRouter();
-
+export function ProductCard({ product, onProductClick }: ProductCardProps) {
   const handleClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    // Prevent the default link navigation so we can track the click first.
     e.preventDefault();
-    handleProductClick(product.id);
-    router.push(product.affiliateLink);
+    onProductClick();
+    // Open the link in a new tab after tracking.
+    window.open(product.affiliateLink, '_blank', 'noopener,noreferrer');
   };
 
   return (
     <Link 
         href={product.affiliateLink} 
         onClick={handleClick}
-        target="_blank" 
-        rel="noopener noreferrer" 
         className="block group"
     >
       <Card className="h-full overflow-hidden transition-all duration-300 ease-in-out bg-card group-hover:shadow-2xl group-hover:-translate-y-1 border-2 border-transparent group-hover:border-primary">
