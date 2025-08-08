@@ -30,7 +30,6 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { AlertCircle, Loader2 } from 'lucide-react';
 import { createUserWithEmailAndPassword } from '@/lib/auth-client';
 import { ArsenalLogo } from '@/components/icons';
-import { createProfileForNewUser } from '@/lib/db';
 
 const registerFormSchema = z.object({
   email: z.string().email({
@@ -61,23 +60,13 @@ export default function RegisterPage() {
     setError(null);
     startTransition(async () => {
       try {
-        const userCredential = await createUserWithEmailAndPassword(data.email, data.password);
-        const user = userCredential.user;
-        
-        if (user) {
-            const result = await createProfileForNewUser({ uid: user.uid, email: user.email });
-            if (result.success) {
-                toast({
-                    title: 'Registration Successful',
-                    description: "Welcome! You're being redirected to your dashboard.",
-                });
-                router.push('/auth');
-            } else {
-                setError(result.message);
-            }
-        } else {
-            throw new Error("User creation failed.");
-        }
+        await createUserWithEmailAndPassword(data.email, data.password);
+        toast({
+            title: 'Registration Successful',
+            description: "Welcome! Redirecting for final setup...",
+        });
+        // On success, redirect to the /auth page to handle profile creation and session cookies.
+        router.push('/auth');
       } catch (e: any) {
         const errorCode = e.code;
         let errorMessage = 'An unexpected error occurred. Please try again.';
