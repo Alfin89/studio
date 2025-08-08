@@ -254,5 +254,11 @@ export async function createProfileForNewUser(prevState: any, formData: FormData
 }
 
 export async function handleUpdateProfile(profile: Omit<Profile, 'email'>) {
-    return dbUpdateProfile(profile);
+    const result = await dbUpdateProfile(profile);
+    if (result.success) {
+        revalidatePath('/dashboard/settings');
+        revalidatePath('/dashboard');
+        revalidatePath('/preview/[userId]', 'page');
+    }
+    return result;
 }
