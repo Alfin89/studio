@@ -18,11 +18,7 @@ async function getUserIdFromServer(): Promise<string | null> {
 }
 
 
-export async function getUserId(userIdOverride?: string): Promise<string | null> {
-    if (userIdOverride) {
-      return userIdOverride;
-    }
-    
+export async function getUserId(): Promise<string | null> {
     // Attempt to get user from client-side auth if available
     // This will only work in client components or client-side initiated server actions.
     try {
@@ -40,11 +36,12 @@ export async function getUserId(userIdOverride?: string): Promise<string | null>
 
 
 // Function to get all products for a user.
-export async function getProducts(userId: string): Promise<Product[]> {
-  if (!userId) {
+export async function getProducts(userId?: string): Promise<Product[]> {
+  const currentUserId = userId || await getUserId();
+  if (!currentUserId) {
     return [];
   }
-  const productsCol = collection(db, 'users', userId, 'products');
+  const productsCol = collection(db, 'users', currentUserId, 'products');
   try {
     const q = query(productsCol, orderBy("order"));
     const productSnapshot = await getDocs(q);
@@ -59,19 +56,20 @@ export async function getProducts(userId: string): Promise<Product[]> {
 }
 
 // Function to get the profile for a user.
-export async function getProfile(userId: string): Promise<Profile | null> {
-   if (!userId) {
+export async function getProfile(userId?: string): Promise<Profile | null> {
+   const currentUserId = userId || await getUserId();
+   if (!currentUserId) {
     return null;
   }
 
-  const profileDocRef = doc(db, 'users', userId);
+  const profileDocRef = doc(db, 'users', currentUserId);
   try {
     const profileSnapshot = await getDoc(profileDocRef);
     if (profileSnapshot.exists()) {
       return profileSnapshot.data() as Profile;
     } else {
         // This should not happen in the normal flow, as profile is created on sign-up.
-        console.warn(`Profile not found for user ${userId}.`);
+        console.warn(`Profile not found for user ${currentUserId}.`);
         return null;
     }
   } catch(e) {

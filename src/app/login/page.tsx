@@ -66,7 +66,7 @@ export default function LoginPage() {
           title: 'Login Successful',
           description: "You're being redirected to your dashboard.",
         });
-        const redirectUrl = searchParams.get('redirect') || '/dashboard';
+        const redirectUrl = searchParams.get('redirect') || '/auth';
         router.push(redirectUrl);
       } catch (e: any) {
         const errorCode = e.code;
