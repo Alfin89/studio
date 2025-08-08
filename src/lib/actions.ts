@@ -3,7 +3,7 @@
 
 import { generateProductDescription } from '@/ai/flows/generate-product-description';
 import { generateProductImage } from '@/ai/flows/generate-product-image';
-import { addProduct, updateProduct, deleteProduct, trackProductClick, trackProductConversion, reorderProducts, updateProfile as dbUpdateProfile } from '@/lib/db';
+import { addProduct, updateProduct, deleteProduct, trackProductClick, trackProductConversion, reorderProducts, updateProfile as dbUpdateProfile, getUserId } from '@/lib/db';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { setDoc, doc } from 'firebase/firestore';
@@ -117,7 +117,7 @@ export async function handleProductSubmit(prevState: any, formData: FormData) {
     if (result.success) {
       revalidatePath('/dashboard');
       revalidatePath('/dashboard/analytics');
-      revalidatePath('/preview/[userId]', 'page');
+      revalidatePath('/preview', 'page');
       return { success: true, message: result.message };
     } else {
       return { success: false, message: result.message };
@@ -148,7 +148,7 @@ export async function handleDeleteProduct(prevState: any, formData: FormData) {
     if(result.success) {
       revalidatePath('/dashboard');
       revalidatePath('/dashboard/analytics');
-      revalidatePath('/preview/[userId]', 'page');
+      revalidatePath('/preview', 'page');
       return { success: true, message: "Product deleted successfully." };
     }
     return { success: false, message: result.message };
@@ -175,7 +175,7 @@ export async function handleReorderProducts(prevState: any, formData: FormData) 
     const result = await reorderProducts(validatedFields.data.productIds);
     if(result.success) {
       revalidatePath('/dashboard');
-      revalidatePath('/preview/[userId]', 'page');
+      revalidatePath('/preview', 'page');
       return { success: true, message: "Products reordered." };
     }
     return { success: false, message: result.message };
@@ -184,7 +184,14 @@ export async function handleReorderProducts(prevState: any, formData: FormData) 
   }
 }
 
-export async function handleProductClick(userId: string, productId: string) {
+export async function handleProductClick(productId: string) {
+    const userId = await getUserId();
+    if (!userId) {
+        // Don't throw an error, just log it. This can be called from a public page
+        // where the user is not logged in.
+        console.error("Could not track click: User not found.");
+        return;
+    }
   try {
     await trackProductClick(userId, productId);
     revalidatePath('/dashboard/analytics');
@@ -285,3 +292,4 @@ export async function handleUpdateProfile(profileData: Omit<Profile, 'email'>) {
 
     return result;
 }
+
