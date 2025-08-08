@@ -27,6 +27,17 @@ function PreviewPageContent() {
         ]);
         setProfile(profileData);
         setProducts(productsData);
+        
+        // Apply theme class to the body right after fetching
+        if (profileData?.theme) {
+            document.documentElement.classList.forEach(c => {
+                if (c.startsWith('theme-')) {
+                    document.documentElement.classList.remove(c);
+                }
+            });
+            document.documentElement.classList.add(`theme-${profileData.theme}`);
+        }
+
       } catch (error) {
         console.error("Failed to fetch data:", error);
       } finally {
@@ -34,19 +45,16 @@ function PreviewPageContent() {
       }
     }
     fetchData();
+    
+    // Cleanup function to remove theme class on component unmount
+    return () => {
+        document.documentElement.classList.forEach(c => {
+            if (c.startsWith('theme-')) {
+                document.documentElement.classList.remove(c);
+            }
+        });
+    };
   }, []);
-
-  useEffect(() => {
-    // Apply theme class to the body
-    if (profile?.theme) {
-      document.body.classList.forEach(c => {
-        if (c.startsWith('theme-')) {
-          document.body.classList.remove(c);
-        }
-      });
-      document.body.classList.add(`theme-${profile.theme}`);
-    }
-  }, [profile]);
 
   const filteredProducts = products.filter(
     (product) =>

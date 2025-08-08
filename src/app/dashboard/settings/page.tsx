@@ -6,7 +6,6 @@ import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Check } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -87,6 +86,10 @@ export default function SettingsPage() {
         description: 'Your profile information has been saved.',
       });
       router.refresh();
+       // Manually apply theme to the html element for instant preview
+      document.documentElement.className = '';
+      document.documentElement.classList.add(`theme-${data.theme}`);
+
     } else {
       toast({
         variant: 'destructive',
@@ -236,25 +239,40 @@ export default function SettingsPage() {
               name="theme"
               render={({ field }) => (
                 <FormItem className="space-y-1">
+                  <FormLabel>Color</FormLabel>
+                  <FormDescription>
+                    Select a color for your showcase.
+                  </FormDescription>
                   <FormMessage />
                   <RadioGroup
-                    onValueChange={field.onChange}
+                    onValueChange={(value) => {
+                      field.onChange(value);
+                      document.documentElement.className = '';
+                      document.documentElement.classList.add(`theme-${value}`);
+                    }}
+                    value={field.value}
                     defaultValue={field.value}
                     className="grid max-w-md grid-cols-2 gap-8 pt-2 md:grid-cols-3 lg:grid-cols-5"
                   >
                     {themes.map((theme) => (
                       <FormItem key={theme} className="flex items-center space-x-3 space-y-0">
                         <FormControl>
-                          <RadioGroupItem value={theme} className="sr-only" />
+                          <RadioGroupItem value={theme} id={theme} className="peer sr-only" />
                         </FormControl>
-                        <FormLabel className="font-normal">
-                           <div className={cn("flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground", field.value === theme && "border-primary")}>
-                              <div className="flex items-center gap-2">
-                                <span className={cn("w-3 h-3 rounded-full", `bg-${theme}-500`)} style={{ backgroundColor: `hsl(var(--primary))` }} />
-                                <span className="capitalize">{theme}</span>
-                              </div>
-                            </div>
-                        </FormLabel>
+                        <Label
+                          htmlFor={theme}
+                           className={cn(
+                            "flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary"
+                          )}
+                        >
+                          <span
+                            className={cn("w-6 h-6 rounded-full", `bg-${theme}-500`)}
+                            style={{
+                              backgroundColor: `hsl(var(--theme-primary, var(--primary)))`
+                            }}
+                          />
+                          <span className="mt-2 capitalize">{theme}</span>
+                        </Label>
                       </FormItem>
                     ))}
                   </RadioGroup>
