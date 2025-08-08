@@ -2,7 +2,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useFormState, useFormStatus } from 'react-dom';
+import { useActionState } from 'react';
+import { useFormStatus } from 'react-dom';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
@@ -94,8 +95,8 @@ export function ProductDialog({ product, children, onProductAdded, onProductUpda
   const [open, setOpen] = useState(false);
   const { toast } = useToast();
   
-  const [aiState, aiFormAction] = useFormState(handleGenerateDescription, aiInitialState);
-  const [submitState, submitFormAction] = useFormState(handleProductSubmit, submitInitialState);
+  const [aiState, aiFormAction] = useActionState(handleGenerateDescription, aiInitialState);
+  const [submitState, submitFormAction] = useActionState(handleProductSubmit, submitInitialState);
 
   const form = useForm<ProductFormValues>({
     resolver: zodResolver(productFormSchema),
