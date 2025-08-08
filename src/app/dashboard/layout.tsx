@@ -1,0 +1,155 @@
+'use client';
+
+import Link from 'next/link';
+import {
+  BarChart2,
+  Copy,
+  LayoutGrid,
+  Settings,
+  Share2,
+} from 'lucide-react';
+
+import { ArsenalLogo } from '@/components/icons';
+import { Button } from '@/components/ui/button';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import {
+  Sidebar,
+  SidebarHeader,
+  SidebarContent,
+  SidebarMenu,
+  SidebarMenuItem,
+  SidebarMenuButton,
+  SidebarFooter,
+  SidebarProvider,
+  SidebarInset,
+  SidebarTrigger,
+} from '@/components/ui/sidebar';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { usePathname } from 'next/navigation';
+import { useToast } from '@/hooks/use-toast';
+
+export default function DashboardLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const pathname = usePathname();
+  const { toast } = useToast();
+  
+  const shareLink = typeof window !== 'undefined' ? `${window.location.origin}/preview` : '';
+
+  const copyToClipboard = () => {
+    navigator.clipboard.writeText(shareLink);
+    toast({
+      title: "Copied to clipboard!",
+      description: "Your showcase link is ready to be shared.",
+    });
+  };
+
+  return (
+    <SidebarProvider>
+      <div className="flex min-h-screen bg-muted/40">
+        <Sidebar collapsible="icon" className="hidden lg:flex">
+          <SidebarHeader>
+            <Link href="/" className="flex items-center gap-2">
+              <ArsenalLogo className="w-8 h-8 text-primary" />
+              <span className="font-bold text-lg text-foreground group-data-[collapsible=icon]:hidden">
+                Affiliate Arsenal
+              </span>
+            </Link>
+          </SidebarHeader>
+          <SidebarContent>
+            <SidebarMenu>
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  asChild
+                  isActive={pathname === '/dashboard'}
+                  tooltip="Products"
+                >
+                  <Link href="/dashboard">
+                    <LayoutGrid />
+                    <span>Products</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  asChild
+                  isActive={pathname === '/dashboard/analytics'}
+                  tooltip="Analytics"
+                >
+                  <Link href="/dashboard/analytics">
+                    <BarChart2 />
+                    <span>Analytics</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+              <SidebarMenuItem>
+                <SidebarMenuButton asChild tooltip="My Site">
+                  <Link href="/preview" target="_blank">
+                    <Share2 />
+                    <span>My Site</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            </SidebarMenu>
+          </SidebarContent>
+          <SidebarFooter>
+            <div className="flex items-center gap-3 group-data-[collapsible=icon]:p-2 group-data-[collapsible=icon]:w-fit group-data-[collapsible=icon]:justify-center">
+              <Avatar>
+                <AvatarImage src="https://placehold.co/40x40.png" />
+                <AvatarFallback>UN</AvatarFallback>
+              </Avatar>
+              <div className="flex flex-col group-data-[collapsible=icon]:hidden">
+                <span className="font-semibold text-sm text-foreground">
+                  Your Name
+                </span>
+                <span className="text-xs text-muted-foreground">
+                  your.name@example.com
+                </span>
+              </div>
+            </div>
+          </SidebarFooter>
+        </Sidebar>
+
+        <div className="flex flex-col w-full">
+          <header className="flex h-16 items-center gap-4 border-b bg-background px-6 sticky top-0 z-10 lg:h-[73px]">
+            <div className="lg:hidden">
+              <SidebarTrigger />
+            </div>
+            <div className="flex-1">
+              <Card className="w-full max-w-lg">
+                <CardContent className="p-2 flex items-center gap-2">
+                  <Share2 className="h-4 w-4 text-muted-foreground" />
+                  <Input
+                    readOnly
+                    value={shareLink}
+                    className="flex-1 bg-transparent border-none h-auto p-0 focus-visible:ring-0"
+                  />
+                  <Button size="sm" variant="ghost" onClick={copyToClipboard}>
+                    <Copy className="h-4 w-4 mr-2" />
+                    Copy Link
+                  </Button>
+                </CardContent>
+              </Card>
+            </div>
+            <Button variant="outline" size="icon">
+              <Settings className="h-5 w-5" />
+              <span className="sr-only">Settings</span>
+            </Button>
+          </header>
+          <main className="flex-1 p-4 md:p-6 lg:p-8">
+            <SidebarInset>{children}</SidebarInset>
+          </main>
+        </div>
+      </div>
+    </SidebarProvider>
+  );
+}
