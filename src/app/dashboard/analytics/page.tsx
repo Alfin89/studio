@@ -269,7 +269,7 @@ export default function AnalyticsPage() {
                     <TableHead>Product</TableHead>
                     <TableHead className="text-right">Clicks</TableHead>
                     <TableHead className="text-right">Conv.</TableHead>
-                    <TableHead className="text-right">Rate</TableHead>
+                    <TableHead className="text-right hidden sm:table-cell">Rate</TableHead>
                     <TableHead className="text-center">Track</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -283,7 +283,7 @@ export default function AnalyticsPage() {
                           : 0;
                       return (
                         <TableRow key={product.id}>
-                          <TableCell className="font-medium">
+                          <TableCell className="font-medium max-w-40 truncate">
                             {product.name}
                           </TableCell>
                           <TableCell className="text-right">
@@ -292,7 +292,7 @@ export default function AnalyticsPage() {
                           <TableCell className="text-right">
                             {product.conversions.toString()}
                           </TableCell>
-                          <TableCell className="text-right">
+                          <TableCell className="text-right hidden sm:table-cell">
                             {conversionRate.toFixed(2)}%
                           </TableCell>
                           <TableCell className="text-center">
