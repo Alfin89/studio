@@ -1,6 +1,7 @@
 
 'use client';
 
+import { useEffect, useState } from 'react';
 import {
   Bar,
   BarChart,
@@ -26,12 +27,14 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { DollarSign, Link, Package, Users } from 'lucide-react';
-import { mockAnalytics, mockProducts } from '@/lib/data';
+import { getProducts } from '@/lib/db';
+import type { Product } from '@/lib/types';
 import {
   ChartTooltipContent,
   ChartContainer,
   ChartConfig,
 } from '@/components/ui/chart';
+import { Skeleton } from '@/components/ui/skeleton';
 
 const chartConfig = {
   clicks: {
@@ -41,9 +44,45 @@ const chartConfig = {
 } satisfies ChartConfig;
 
 export default function AnalyticsPage() {
-  const { totalProducts, totalClicks, totalConversions } = mockAnalytics;
+  const [products, setProducts] = useState<Product[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    async function fetchData() {
+      try {
+        const fetchedProducts = await getProducts();
+        setProducts(fetchedProducts);
+      } catch (error) {
+        console.error("Failed to fetch products:", error);
+      } finally {
+        setLoading(false);
+      }
+    }
+    fetchData();
+  }, []);
+
+  const totalProducts = products.length;
+  const totalClicks = products.reduce((sum, p) => sum + p.clicks, 0);
+  const totalConversions = products.reduce((sum, p) => sum + p.conversions, 0);
   const overallConversionRate =
     totalClicks > 0 ? (totalConversions / totalClicks) * 100 : 0;
+
+  if (loading) {
+    return (
+      <div className="flex flex-col gap-4">
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+          <Card><CardHeader><Skeleton className="h-4 w-2/3" /></CardHeader><CardContent><Skeleton className="h-8 w-1/2" /></CardContent></Card>
+          <Card><CardHeader><Skeleton className="h-4 w-2/3" /></CardHeader><CardContent><Skeleton className="h-8 w-1/2" /></CardContent></Card>
+          <Card><CardHeader><Skeleton className="h-4 w-2/3" /></CardHeader><CardContent><Skeleton className="h-8 w-1/2" /></CardContent></Card>
+          <Card><CardHeader><Skeleton className="h-4 w-2/3" /></CardHeader><CardContent><Skeleton className="h-8 w-1/2" /></CardContent></Card>
+        </div>
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-7">
+          <Card className="lg:col-span-4"><CardContent className="pt-6"><Skeleton className="h-[300px] w-full" /></CardContent></Card>
+          <Card className="lg:col-span-3"><CardContent className="pt-6"><Skeleton className="h-[300px] w-full" /></CardContent></Card>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="flex flex-col gap-4">
@@ -120,7 +159,7 @@ export default function AnalyticsPage() {
               <ResponsiveContainer>
                 <BarChart
                   accessibilityLayer
-                  data={mockProducts}
+                  data={products}
                   layout="vertical"
                   margin={{ left: 10, top: 10, right: 10, bottom: 10 }}
                 >
@@ -169,7 +208,7 @@ export default function AnalyticsPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {mockProducts
+                {products
                   .sort((a, b) => b.clicks - a.clicks)
                   .map((product) => {
                     const conversionRate =
@@ -201,3 +240,4 @@ export default function AnalyticsPage() {
     </div>
   );
 }
+

@@ -1,3 +1,4 @@
+
 'use client';
 
 import Link from 'next/link';
@@ -8,15 +9,13 @@ import {
   Settings,
   Share2,
 } from 'lucide-react';
+import { useEffect, useState } from 'react';
 
 import { ArsenalLogo } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import {
   Card,
   CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
 } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import {
@@ -35,7 +34,9 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { usePathname } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
 import { ThemeSwitcher } from '@/components/theme-switcher';
-import { mockUser } from '@/lib/data';
+import { getProfile } from '@/lib/db';
+import { Profile } from '@/lib/types';
+import { Skeleton } from '@/components/ui/skeleton';
 
 export default function DashboardLayout({
   children,
@@ -44,6 +45,14 @@ export default function DashboardLayout({
 }) {
   const pathname = usePathname();
   const { toast } = useToast();
+  const [user, setUser] = useState<Profile | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    getProfile()
+      .then(setUser)
+      .finally(() => setLoading(false));
+  }, []);
   
   const shareLink = typeof window !== 'undefined' ? `${window.location.origin}/preview` : '';
 
@@ -116,20 +125,30 @@ export default function DashboardLayout({
             </SidebarMenu>
           </SidebarContent>
           <SidebarFooter>
-            <div className="flex items-center gap-3 group-data-[collapsible=icon]:p-2 group-data-[collapsible=icon]:w-fit group-data-[collapsible=icon]:justify-center">
-              <Avatar>
-                <AvatarImage src={mockUser.avatarUrl} />
-                <AvatarFallback>UN</AvatarFallback>
-              </Avatar>
-              <div className="flex flex-col group-data-[collapsible=icon]:hidden">
-                <span className="font-semibold text-sm text-foreground">
-                  {mockUser.name}
-                </span>
-                <span className="text-xs text-muted-foreground">
-                  your.name@example.com
-                </span>
+            {loading || !user ? (
+              <div className="flex items-center gap-3 p-2">
+                <Skeleton className="h-10 w-10 rounded-full" />
+                <div className="flex flex-col gap-1 group-data-[collapsible=icon]:hidden">
+                  <Skeleton className="h-4 w-24" />
+                  <Skeleton className="h-3 w-32" />
+                </div>
               </div>
-            </div>
+            ) : (
+              <div className="flex items-center gap-3 group-data-[collapsible=icon]:p-2 group-data-[collapsible=icon]:w-fit group-data-[collapsible=icon]:justify-center">
+                <Avatar>
+                  <AvatarImage src={user.avatarUrl} />
+                  <AvatarFallback>UN</AvatarFallback>
+                </Avatar>
+                <div className="flex flex-col group-data-[collapsible=icon]:hidden">
+                  <span className="font-semibold text-sm text-foreground">
+                    {user.name}
+                  </span>
+                  <span className="text-xs text-muted-foreground">
+                    your.name@example.com
+                  </span>
+                </div>
+              </div>
+            )}
           </SidebarFooter>
         </Sidebar>
 

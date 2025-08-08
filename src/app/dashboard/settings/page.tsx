@@ -1,8 +1,11 @@
+
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
+import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -24,7 +27,9 @@ import {
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { mockUser } from '@/lib/data';
+import { getProfile, updateProfile } from '@/lib/db';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Profile } from '@/lib/types';
 
 const profileFormSchema = z.object({
   name: z.string().min(2, {
@@ -45,21 +50,63 @@ type ProfileFormValues = z.infer<typeof profileFormSchema>;
 
 export default function SettingsPage() {
   const { toast } = useToast();
+  const router = useRouter();
+  const [loading, setLoading] = useState(true);
 
   const form = useForm<ProfileFormValues>({
     resolver: zodResolver(profileFormSchema),
-    defaultValues: mockUser,
+    defaultValues: {
+      name: '',
+      bio: '',
+      avatarUrl: '',
+      socials: { twitter: '', instagram: '', youtube: '' }
+    },
     mode: 'onChange',
   });
 
-  function onSubmit(data: ProfileFormValues) {
-    // In a real app, you would save this data to your database.
-    // For now, we'll just log it and show a toast.
-    console.log(data);
-    toast({
-      title: 'Profile Updated',
-      description: 'Your profile information has been saved.',
-    });
+  useEffect(() => {
+    getProfile()
+      .then(profile => {
+        form.reset(profile);
+      })
+      .finally(() => setLoading(false));
+  }, [form]);
+
+  async function onSubmit(data: ProfileFormValues) {
+    const result = await updateProfile(data);
+    if (result.success) {
+      toast({
+        title: 'Profile Updated',
+        description: 'Your profile information has been saved.',
+      });
+      // Refresh server components that use this data
+      router.refresh();
+    } else {
+      toast({
+        variant: 'destructive',
+        title: 'Error',
+        description: result.message,
+      });
+    }
+  }
+
+  if (loading) {
+    return (
+      <Card>
+        <CardHeader>
+          <Skeleton className="h-8 w-48" />
+          <Skeleton className="h-4 w-full max-w-lg" />
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <Skeleton className="h-10 w-full" />
+          <Skeleton className="h-20 w-full" />
+          <Skeleton className="h-10 w-full" />
+        </CardContent>
+        <CardFooter>
+          <Skeleton className="h-10 w-24" />
+        </CardFooter>
+      </Card>
+    );
   }
 
   return (
@@ -124,7 +171,7 @@ export default function SettingsPage() {
                   <FormItem>
                     <FormLabel>Twitter URL</FormLabel>
                     <FormControl>
-                      <Input placeholder="https://twitter.com/your-profile" {...field} />
+                      <Input placeholder="https://twitter.com/your-profile" {...field} value={field.value ?? ''} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -137,7 +184,7 @@ export default function SettingsPage() {
                   <FormItem>
                     <FormLabel>Instagram URL</FormLabel>
                     <FormControl>
-                      <Input placeholder="https://instagram.com/your-profile" {...field} />
+                      <Input placeholder="https://instagram.com/your-profile" {...field} value={field.value ?? ''} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -151,7 +198,7 @@ export default function SettingsPage() {
                   <FormItem>
                     <FormLabel>YouTube URL</FormLabel>
                     <FormControl>
-                      <Input placeholder="https://youtube.com/your-channel" {...field} />
+                      <Input placeholder="https://youtube.com/your-channel" {...field} value={field.value ?? ''}/>
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -159,7 +206,9 @@ export default function SettingsPage() {
               />
           </CardContent>
           <CardFooter className="border-t px-6 py-4">
-            <Button type="submit">Save</Button>
+            <Button type="submit" disabled={form.formState.isSubmitting}>
+              {form.formState.isSubmitting ? 'Saving...' : 'Save'}
+            </Button>
           </CardFooter>
         </Card>
       </form>

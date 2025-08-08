@@ -1,3 +1,4 @@
+
 import Image from 'next/image';
 import { MoreHorizontal } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
@@ -24,10 +25,12 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { mockProducts } from '@/lib/data';
+import { getProducts } from '@/lib/db';
 import { ProductDialog } from '@/components/dashboard/product-dialog';
 
-export default function DashboardProductsPage() {
+export default async function DashboardProductsPage() {
+  const products = await getProducts();
+
   return (
     <Card>
       <CardHeader>
@@ -61,7 +64,7 @@ export default function DashboardProductsPage() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {mockProducts.map((product) => (
+            {products.map((product) => (
               <TableRow key={product.id}>
                 <TableCell className="hidden sm:table-cell">
                   <Image
