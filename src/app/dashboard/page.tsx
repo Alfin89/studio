@@ -13,7 +13,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { ProductDialog } from '@/components/dashboard/product-dialog';
 import { getProducts } from '@/lib/db';
-import { useEffect, useState, useActionState, useTransition } from 'react';
+import { useEffect, useState, useActionState } from 'react';
 import type { Product } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
