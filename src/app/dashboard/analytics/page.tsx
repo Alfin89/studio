@@ -155,7 +155,7 @@ export default function AnalyticsPage() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              {totalClicks.toLocaleString()}
+              {totalClicks.toString()}
             </div>
             <p className="text-xs text-muted-foreground">
               Across all product links
@@ -169,7 +169,7 @@ export default function AnalyticsPage() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              +{totalConversions.toLocaleString()}
+              +{totalConversions.toString()}
             </div>
             <p className="text-xs text-muted-foreground">
               Successful affiliate sales
@@ -269,10 +269,10 @@ export default function AnalyticsPage() {
                           {product.name}
                         </TableCell>
                         <TableCell className="text-right">
-                          {product.clicks.toLocaleString()}
+                          {product.clicks.toString()}
                         </TableCell>
                         <TableCell className="text-right">
-                          {product.conversions.toLocaleString()}
+                          {product.conversions.toString()}
                         </TableCell>
                         <TableCell className="text-right">
                           {conversionRate.toFixed(2)}%

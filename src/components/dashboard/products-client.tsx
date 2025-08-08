@@ -158,10 +158,10 @@ export function ProductsClient({ products }: { products: Product[] }) {
                   </TableCell>
                   <TableCell className="font-medium">{product.name}</TableCell>
                   <TableCell className="hidden md:table-cell">
-                    {product.clicks.toLocaleString()}
+                    {product.clicks.toString()}
                   </TableCell>
                   <TableCell className="hidden md:table-cell">
-                    {product.conversions.toLocaleString()}
+                    {product.conversions.toString()}
                   </TableCell>
                   <TableCell>
                     <DropdownMenu>
