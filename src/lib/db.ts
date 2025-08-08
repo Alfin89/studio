@@ -3,7 +3,7 @@
 
 import { collection, getDocs, doc, getDoc, setDoc, runTransaction, deleteDoc, updateDoc, increment, addDoc, writeBatch, query, orderBy } from 'firebase/firestore';
 import { db } from './firebase';
-import { initialProducts, initialUser } from './data';
+import { initialProducts } from './data';
 import type { Product, Profile } from './types';
 import { headers } from 'next/headers';
 
@@ -14,7 +14,6 @@ export async function getUserId(userIdOverride?: string): Promise<string | null>
     if (authorization?.startsWith('Bearer ')) {
         const idToken = authorization.split('Bearer ')[1];
         try {
-            // Dynamically import firebase-admin and initialize it ONLY when needed.
             const { getAuth } = await import('firebase-admin/auth');
             const { getAdminApp } = await import('./firebase-admin');
             const adminApp = getAdminApp();
@@ -42,17 +41,16 @@ export async function getProducts(userIdOverride?: string): Promise<Product[]> {
     const productSnapshot = await getDocs(q);
     const productList = productSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Product));
     
-    // Fallback to initialize products if the collection is empty for a user
     if (productList.length === 0) {
       console.log(`No products found for user ${userId}, initializing with default products.`);
       const batch = writeBatch(db);
       const initialProductsWithOrder = initialProducts.map((p, index) => ({...p, order: index}));
       initialProductsWithOrder.forEach(product => {
-        const newProductRef = doc(productsCol);
+        const newProductRef = doc(collection(db, 'users', userId, 'products'));
         batch.set(newProductRef, product);
       });
       await batch.commit();
-      // Refetch after initialization
+      
       const newSnapshot = await getDocs(q);
       return newSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Product));
     }
@@ -78,7 +76,6 @@ export async function getProfile(userIdOverride?: string): Promise<Profile | nul
     if (profileSnapshot.exists()) {
       return profileSnapshot.data() as Profile;
     } else {
-        // This is an expected case for a new user, so we return null.
         console.log(`Profile not found for user ${userId}. Returning null.`);
         return null;
     }
@@ -176,14 +173,10 @@ export async function deleteProduct(productId: string): Promise<{ success: boole
     const deletedOrder = productSnap.data().order;
 
     await runTransaction(db, async (transaction) => {
-      // First, delete the document
       transaction.delete(productRef);
-
-      // Then, query for documents that need reordering
       const productsQuery = query(collection(db, 'users', userId, 'products'), orderBy('order'));
       const productsSnap = await getDocs(productsQuery);
       
-      const updates: Promise<void>[] = [];
       productsSnap.docs.forEach(docSnap => {
           if (docSnap.id !== productId) { 
             const p = docSnap.data();
@@ -223,8 +216,6 @@ export async function reorderProducts(productIds: string[]): Promise<{ success: 
 
 // Function to track product clicks
 export async function trackProductClick(userId: string, productId: string) {
-  // Note: This action is called from the public page, so it can't get the user ID from the token.
-  // It needs to be passed in. We assume the public page can get the creator's user ID.
   if(!userId || !productId) {
       console.error('User ID or Product ID not provided for click tracking.');
       return;

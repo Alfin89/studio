@@ -8,7 +8,6 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { setDoc, doc } from 'firebase/firestore';
 import { db } from './firebase';
-import { initialUser } from './data';
 import type { Profile } from './types';
 
 
@@ -99,7 +98,6 @@ export async function handleProductSubmit(prevState: any, formData: FormData) {
   const validatedFields = productFormSchema.safeParse(Object.fromEntries(formData.entries()));
 
   if (!validatedFields.success) {
-    // A bit of a hack to get a user-friendly error message, but it works.
     const firstError = Object.values(validatedFields.error.flatten().fieldErrors)[0]?.[0];
     return {
       message: firstError || 'Validation Error.',
@@ -187,8 +185,6 @@ export async function handleReorderProducts(prevState: any, formData: FormData) 
 export async function handleProductClick(productId: string) {
     const userId = await getUserId();
     if (!userId) {
-        // Don't throw an error, just log it. This can be called from a public page
-        // where the user is not logged in.
         console.error("Could not track click: User not found.");
         return;
     }
@@ -196,7 +192,6 @@ export async function handleProductClick(productId: string) {
     await trackProductClick(userId, productId);
     revalidatePath('/dashboard/analytics');
   } catch (error) {
-    // This is a fire-and-forget action, but we still log the error.
     console.error("Failed to track product click:", error);
   }
 }
@@ -250,10 +245,18 @@ export async function createProfileForNewUser(prevState: any, formData: FormData
     const profileRef = doc(db, 'users', userId);
 
     try {
-        await setDoc(profileRef, {
-            ...initialUser,
+        const newProfile: Profile = {
+            name: 'Your Name Here',
             email: email,
-        });
+            bio: 'Welcome to my curated collection of favorite products! These are the tools and gadgets I use and recommend.',
+            avatarUrl: `https://placehold.co/128x128.png`,
+            socials: {
+                twitter: '',
+                instagram: '',
+                youtube: '',
+            },
+        };
+        await setDoc(profileRef, newProfile);
         return { success: true, message: "Profile created successfully." };
     } catch (error) {
         console.error("Error creating user profile:", error);
