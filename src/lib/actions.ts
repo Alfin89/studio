@@ -35,10 +35,8 @@ export async function handleGenerateDescription(prevState: any, formData: FormDa
       message: 'Description generated successfully.',
     };
   } catch (error: any) {
-    let errorMessage = 'An unexpected error occurred.';
-    if (error instanceof z.ZodError) {
-      errorMessage = error.errors.map((e) => e.message).join(', ');
-    } else if (error.message) {
+    let errorMessage = 'An unexpected error occurred during AI generation.';
+    if (error.message) {
       errorMessage = error.message;
     }
     return {
@@ -96,7 +94,7 @@ export async function handleProductSubmit(prevState: any, formData: FormData) {
 
   } catch (error) {
     console.error(error);
-    return { success: false, message: 'An unexpected error occurred.' };
+    return { success: false, message: 'An unexpected error occurred while saving the product.' };
   }
 }
 
@@ -126,12 +124,17 @@ export async function handleDeleteProduct(prevState: any, formData: FormData) {
         return { success: false, message: result.message };
     } catch(error) {
         console.error("Error in server action:", error);
-        return { success: false, message: "An unexpected error occurred." };
+        return { success: false, message: "An unexpected error occurred during deletion." };
     }
 }
 
 export async function handleProductClick(productId: string) {
   'use server';
-  await trackProductClick(productId);
-  revalidatePath('/dashboard/analytics');
+  try {
+    await trackProductClick(productId);
+    revalidatePath('/dashboard/analytics');
+  } catch (error) {
+    console.error("Failed to track product click:", error);
+    // This is a fire-and-forget action, but we still log the error.
+  }
 }
