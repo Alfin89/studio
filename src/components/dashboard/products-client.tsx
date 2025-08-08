@@ -112,9 +112,10 @@ interface DraggableRowProps {
   moveRow: (dragIndex: number, hoverIndex: number) => void;
   onEdit: (product: Product) => void;
   onDelete: (productId: string) => void;
+  onDragEnd: () => void;
 }
 
-function DraggableRow({ product, index, moveRow, onEdit, onDelete }: DraggableRowProps) {
+function DraggableRow({ product, index, moveRow, onEdit, onDelete, onDragEnd }: DraggableRowProps) {
     const ref = useRef<HTMLTableRowElement>(null);
     const [{ handlerId }, drop] = useDrop<
       { index: number; id: string; type: string; },
@@ -162,6 +163,11 @@ function DraggableRow({ product, index, moveRow, onEdit, onDelete }: DraggableRo
       collect: (monitor: any) => ({
         isDragging: monitor.isDragging(),
       }),
+      end: (item, monitor) => {
+        if (monitor.didDrop()) {
+            onDragEnd();
+        }
+      }
     })
   
     const opacity = isDragging ? 0 : 1;
@@ -251,7 +257,7 @@ export function ProductsClient({ products: initialProducts }: { products: Produc
       });
   }, []);
 
-  const handleDragEnd = () => {
+  const handleSaveOrder = () => {
     const productIds = products.map(p => p.id);
     const initialIds = initialProducts.map(p => p.id);
     
@@ -308,7 +314,7 @@ export function ProductsClient({ products: initialProducts }: { products: Produc
                     </TableHead>
                 </TableRow>
                 </TableHeader>
-                <TableBody onMouseUp={handleDragEnd} onTouchEnd={handleDragEnd}>
+                <TableBody>
                 {products.map((product, index) => (
                     <DraggableRow 
                         key={product.id}
@@ -317,6 +323,7 @@ export function ProductsClient({ products: initialProducts }: { products: Produc
                         moveRow={moveRow}
                         onEdit={handleEdit}
                         onDelete={handleDeleteClick}
+                        onDragEnd={handleSaveOrder}
                     />
                 ))}
                 </TableBody>
