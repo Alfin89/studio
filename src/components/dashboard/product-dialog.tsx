@@ -31,6 +31,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { handleGenerateDescription, handleProductSubmit } from '@/lib/actions';
 import type { Product } from '@/lib/types';
+import { getProducts } from '@/lib/db';
 
 const productFormSchema = z.object({
   id: z.string().optional(),
@@ -50,6 +51,8 @@ type ProductFormValues = z.infer<typeof productFormSchema>;
 interface ProductDialogProps {
   product?: Product;
   children: React.ReactNode;
+  onProductAdded?: (newProduct: Product) => void;
+  onProductUpdated?: (updatedProduct: Product) => void;
 }
 
 const aiInitialState = {
@@ -87,7 +90,7 @@ function AISubmitButton() {
   );
 }
 
-export function ProductDialog({ product, children }: ProductDialogProps) {
+export function ProductDialog({ product, children, onProductAdded, onProductUpdated }: ProductDialogProps) {
   const [open, setOpen] = useState(false);
   const { toast } = useToast();
   
@@ -105,7 +108,7 @@ export function ProductDialog({ product, children }: ProductDialogProps) {
       description: product?.description || '',
     },
   });
-  
+
   // Effect for AI description generation
   useEffect(() => {
     if (aiState.success && aiState.description) {
@@ -130,8 +133,21 @@ export function ProductDialog({ product, children }: ProductDialogProps) {
         title: product ? 'Product Updated!' : 'Product Added!',
         description: submitState.message,
       });
+      
+      // Fetch the latest product list to get the full object
+      getProducts().then(products => {
+        if(product && onProductUpdated) {
+          const updated = products.find(p => p.id === product.id);
+          if (updated) onProductUpdated(updated);
+        } else if (onProductAdded) {
+          // A bit of a simplification: assumes the new product is the first one
+          // A more robust solution might return the new product from the server action
+          if (products.length > 0) onProductAdded(products[0]);
+        }
+      });
+
       setOpen(false);
-      form.reset();
+      form.reset(product ? undefined : { name: '', affiliateLink: '', imageUrl: '', context: '', description: '' });
     } else if (!submitState.success && submitState.message) {
        toast({
         variant: 'destructive',
@@ -139,7 +155,20 @@ export function ProductDialog({ product, children }: ProductDialogProps) {
         description: submitState.message,
       });
     }
-  }, [submitState, product, toast, form]);
+  }, [submitState, product, toast, form, onProductAdded, onProductUpdated]);
+
+
+  // Reset form when dialog opens/closes or product changes
+  useEffect(() => {
+    form.reset({
+      id: product?.id || '',
+      name: product?.name || '',
+      affiliateLink: product?.affiliateLink || '',
+      imageUrl: product?.imageUrl || '',
+      context: '',
+      description: product?.description || '',
+    });
+  }, [open, product, form]);
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -245,4 +274,3 @@ export function ProductDialog({ product, children }: ProductDialogProps) {
     </Dialog>
   );
 }
-

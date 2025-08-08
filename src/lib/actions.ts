@@ -2,7 +2,7 @@
 'use server';
 
 import { generateProductDescription } from '@/ai/flows/generate-product-description';
-import { addProduct, updateProduct } from '@/lib/db';
+import { addProduct, updateProduct, deleteProduct, trackProductClick } from '@/lib/db';
 import type { Product } from '@/lib/types';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
@@ -78,6 +78,7 @@ export async function handleProductSubmit(prevState: any, formData: FormData) {
     
     if (result.success) {
       revalidatePath('/dashboard');
+      revalidatePath('/dashboard/analytics');
       return { success: true, message: result.message };
     } else {
       return { success: false, message: result.message };
@@ -87,4 +88,26 @@ export async function handleProductSubmit(prevState: any, formData: FormData) {
     console.error(error);
     return { success: false, message: 'An unexpected error occurred.' };
   }
+}
+
+export async function handleDeleteProduct(productId: string) {
+    if (!productId) {
+        return { success: false, message: "Product ID is required."}
+    }
+    try {
+        const result = await deleteProduct(productId);
+        if(result.success) {
+            revalidatePath('/dashboard');
+            revalidatePath('/dashboard/analytics');
+            return { success: true, message: "Product deleted successfully."}
+        }
+        return { success: false, message: result.message }
+    } catch(error) {
+        return { success: false, message: "An unexpected error occurred."}
+    }
+}
+
+export async function handleProductClick(productId: string) {
+  'use server';
+  await trackProductClick(productId);
 }
