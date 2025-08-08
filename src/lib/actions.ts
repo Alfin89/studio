@@ -100,22 +100,33 @@ export async function handleProductSubmit(prevState: any, formData: FormData) {
   }
 }
 
-export async function handleDeleteProduct(productId: string) {
-    if (!productId) {
-        return { success: false, message: "Product ID is required."}
+const deleteProductSchema = z.object({
+  productId: z.string().min(1, { message: "Product ID is required." }),
+});
+
+export async function handleDeleteProduct(prevState: any, formData: FormData) {
+    const validatedFields = deleteProductSchema.safeParse({
+      productId: formData.get('productId'),
+    });
+
+    if (!validatedFields.success) {
+        return { success: false, message: "Product ID is required." };
     }
+
+    const { productId } = validatedFields.data;
+    
     try {
         const result = await deleteProduct(productId);
         if(result.success) {
             revalidatePath('/dashboard');
             revalidatePath('/dashboard/analytics');
             revalidatePath('/preview');
-            return { success: true, message: "Product deleted successfully."}
+            return { success: true, message: "Product deleted successfully." };
         }
-        return { success: false, message: result.message }
+        return { success: false, message: result.message };
     } catch(error) {
-        console.error("Error in server action:", error)
-        return { success: false, message: "An unexpected error occurred."}
+        console.error("Error in server action:", error);
+        return { success: false, message: "An unexpected error occurred." };
     }
 }
 
@@ -124,4 +135,3 @@ export async function handleProductClick(productId: string) {
   await trackProductClick(productId);
   revalidatePath('/dashboard/analytics');
 }
-

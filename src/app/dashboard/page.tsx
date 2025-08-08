@@ -2,7 +2,7 @@
 'use client';
 
 import Image from 'next/image';
-import { MoreHorizontal, Trash2 } from 'lucide-react';
+import { MoreHorizontal } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -24,7 +24,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { ProductDialog } from '@/components/dashboard/product-dialog';
 import { getProducts } from '@/lib/db';
-import { useEffect, useState, useTransition } from 'react';
+import { useEffect, useState, useActionState, useTransition } from 'react';
 import type { Product } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -33,9 +33,32 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { handleDeleteProduct } from '@/lib/actions';
 import { useToast } from '@/hooks/use-toast';
 
+const deleteInitialState = {
+  success: false,
+  message: '',
+}
 
-function DeleteConfirmationDialog({ productId, onConfirm }: { productId: string, onConfirm: (id: string) => void }) {
-  const [isPending, startTransition] = useTransition();
+function DeleteConfirmationDialog({ productId, onProductDeleted }: { productId: string, onProductDeleted: (id: string) => void }) {
+  const { toast } = useToast();
+  const [state, formAction, isPending] = useActionState(handleDeleteProduct, deleteInitialState);
+
+  useEffect(() => {
+    if (state.message === '') return;
+    if (state.success) {
+      toast({
+        title: "Success",
+        description: state.message,
+      });
+      onProductDeleted(productId);
+    } else {
+       toast({
+        variant: 'destructive',
+        title: "Error",
+        description: state.message,
+      });
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state]);
 
   return (
     <AlertDialog>
@@ -45,23 +68,26 @@ function DeleteConfirmationDialog({ productId, onConfirm }: { productId: string,
           </button>
       </AlertDialogTrigger>
       <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
-          <AlertDialogDescription>
-            This action cannot be undone. This will permanently delete your
-            product and remove its data from our servers.
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
-          <AlertDialogAction 
-            onClick={() => startTransition(() => onConfirm(productId))}
-            disabled={isPending}
-            className="bg-destructive hover:bg-destructive/90"
-          >
-            {isPending ? "Deleting..." : "Delete"}
-          </AlertDialogAction>
-        </AlertDialogFooter>
+         <form action={formAction}>
+           <input type="hidden" name="productId" value={productId} />
+            <AlertDialogHeader>
+              <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+              <AlertDialogDescription>
+                This action cannot be undone. This will permanently delete your
+                product and remove its data from our servers.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogAction 
+                type="submit"
+                disabled={isPending}
+                className="bg-destructive hover:bg-destructive/90"
+              >
+                {isPending ? "Deleting..." : "Delete"}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+        </form>
       </AlertDialogContent>
     </AlertDialog>
   );
@@ -70,7 +96,6 @@ function DeleteConfirmationDialog({ productId, onConfirm }: { productId: string,
 export default function DashboardProductsPage() {
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
-  const { toast } = useToast();
 
   useEffect(() => {
     getProducts()
@@ -78,21 +103,8 @@ export default function DashboardProductsPage() {
       .finally(() => setLoading(false));
   }, []);
 
-  const onProductDelete = async (productId: string) => {
-    const result = await handleDeleteProduct(productId);
-    if (result.success) {
-      setProducts(prev => prev.filter(p => p.id !== productId));
-      toast({
-        title: "Success",
-        description: result.message,
-      });
-    } else {
-       toast({
-        variant: 'destructive',
-        title: "Error",
-        description: result.message,
-      });
-    }
+  const handleProductDeleted = (productId: string) => {
+    setProducts(prev => prev.filter(p => p.id !== productId));
   }
   
   if (loading) {
@@ -210,7 +222,7 @@ export default function DashboardProductsPage() {
                           </button>
                         </ProductDialog>
                       <DropdownMenuSeparator />
-                      <DeleteConfirmationDialog productId={product.id} onConfirm={onProductDelete} />
+                      <DeleteConfirmationDialog productId={product.id} onProductDeleted={handleProductDeleted} />
                     </DropdownMenuContent>
                   </DropdownMenu>
                 </TableCell>
