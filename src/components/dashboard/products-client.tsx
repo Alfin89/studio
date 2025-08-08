@@ -34,6 +34,9 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { cn } from '@/lib/utils';
+import { getProducts } from '@/lib/db';
+import { Skeleton } from '@/components/ui/skeleton';
+
 
 const deleteInitialState = {
   success: false,
@@ -49,10 +52,12 @@ function DeleteConfirmationDialog({
   productId,
   open,
   onOpenChange,
+  onSuccess,
 }: {
   productId: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  onSuccess: () => void;
 }) {
   const { toast } = useToast();
   const [state, formAction, isPending] = useActionState(handleDeleteProduct, deleteInitialState);
@@ -64,6 +69,7 @@ function DeleteConfirmationDialog({
         title: "Success",
         description: state.message,
       });
+      onSuccess();
       onOpenChange(false);
     } else {
       toast({
@@ -72,7 +78,7 @@ function DeleteConfirmationDialog({
         description: state.message,
       });
     }
-  }, [state, toast, onOpenChange]);
+  }, [state, toast, onOpenChange, onSuccess]);
   
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
@@ -112,10 +118,10 @@ interface DraggableRowProps {
   moveRow: (dragIndex: number, hoverIndex: number) => void;
   onEdit: (product: Product) => void;
   onDelete: (productId: string) => void;
-  onDrop: () => void;
+  onDropRow: () => void;
 }
 
-function DraggableRow({ product, index, moveRow, onEdit, onDelete, onDrop }: DraggableRowProps) {
+function DraggableRow({ product, index, moveRow, onEdit, onDelete, onDropRow }: DraggableRowProps) {
     const ref = useRef<HTMLTableRowElement>(null);
     const [{ handlerId }, drop] = useDrop<
       { index: number; id: string; type: string; },
@@ -153,13 +159,15 @@ function DraggableRow({ product, index, moveRow, onEdit, onDelete, onDrop }: Dra
         moveRow(dragIndex, hoverIndex);
         item.index = hoverIndex;
       },
-       drop: onDrop,
     })
   
     const [{ isDragging }, drag, preview] = useDrag({
       type: ItemTypes.PRODUCT,
       item: () => {
         return { id: product.id, index }
+      },
+      end: () => {
+        onDropRow();
       },
       collect: (monitor: any) => ({
         isDragging: monitor.isDragging(),
@@ -220,8 +228,9 @@ function DraggableRow({ product, index, moveRow, onEdit, onDelete, onDrop }: Dra
     );
   }
 
-export function ProductsClient({ products: initialProducts }: { products: Product[] }) {
-  const [products, setProducts] = useState(initialProducts);
+export function ProductsClient() {
+  const [products, setProducts] = useState<Product[]>([]);
+  const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<Product | undefined>(undefined);
@@ -229,19 +238,36 @@ export function ProductsClient({ products: initialProducts }: { products: Produc
   const [reorderState, reorderAction, isReordering] = useActionState(handleReorderProducts, reorderInitialState);
   const { toast } = useToast();
 
+  const originalOrder = useRef<Product[]>([]);
+
+  const fetchProducts = useCallback(async () => {
+    setLoading(true);
+    try {
+      const fetchedProducts = await getProducts();
+      setProducts(fetchedProducts);
+      originalOrder.current = fetchedProducts;
+    } catch (error) {
+      toast({ variant: 'destructive', title: 'Error', description: "Failed to fetch products." });
+    } finally {
+      setLoading(false);
+    }
+  }, [toast]);
+  
   useEffect(() => {
-    setProducts(initialProducts);
-  }, [initialProducts]);
+    fetchProducts();
+  }, [fetchProducts]);
+
 
   useEffect(() => {
     if (reorderState.message === '') return;
     if (reorderState.success) {
         toast({ title: "Success", description: "Product order saved." });
+        originalOrder.current = products;
     } else {
         toast({ variant: 'destructive', title: 'Error', description: reorderState.message });
-        setProducts(initialProducts);
+        setProducts(originalOrder.current);
     }
-  }, [reorderState, toast, initialProducts]);
+  }, [reorderState, toast, products]);
 
 
   const moveRow = useCallback((dragIndex: number, hoverIndex: number) => {
@@ -254,6 +280,10 @@ export function ProductsClient({ products: initialProducts }: { products: Produc
   }, []);
 
   const handleSaveOrder = () => {
+    if (JSON.stringify(products) === JSON.stringify(originalOrder.current)) {
+      return;
+    }
+
     const formData = new FormData();
     formData.append('productIds', products.map(p => p.id).join(','));
     reorderAction(formData);
@@ -273,6 +303,55 @@ export function ProductsClient({ products: initialProducts }: { products: Produc
   const handleDeleteClick = (productId: string) => {
     setProductToDelete(productId);
     setDeleteDialogOpen(true);
+  }
+
+  const handleDialogChange = (open: boolean) => {
+    setDialogOpen(open);
+    if (!open) {
+      fetchProducts();
+    }
+  }
+  
+  if (loading) {
+    return (
+        <Card>
+          <CardHeader>
+            <div className="flex items-center justify-between">
+              <div>
+                <Skeleton className="h-8 w-24 mb-2" />
+                <Skeleton className="h-4 w-80" />
+              </div>
+              <Skeleton className="h-10 w-28" />
+            </div>
+          </CardHeader>
+          <CardContent>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="w-[50px]"><span className="sr-only">Drag</span></TableHead>
+                  <TableHead className="hidden w-[100px] sm:table-cell"><span className="sr-only">Image</span></TableHead>
+                  <TableHead>Name</TableHead>
+                  <TableHead className="hidden md:table-cell">Clicks</TableHead>
+                  <TableHead className="hidden md:table-cell">Conversions</TableHead>
+                  <TableHead><span className="sr-only">Actions</span></TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {[...Array(3)].map((_, i) => (
+                  <TableRow key={i}>
+                    <TableCell className="w-[50px]"><Skeleton className="h-8 w-8" /></TableCell>
+                    <TableCell className="hidden sm:table-cell"><Skeleton className="w-16 h-16 rounded-md" /></TableCell>
+                    <TableCell><Skeleton className="h-5 w-48" /></TableCell>
+                    <TableCell className="hidden md:table-cell"><Skeleton className="h-5 w-16" /></TableCell>
+                    <TableCell className="hidden md:table-cell"><Skeleton className="h-5 w-16" /></TableCell>
+                    <TableCell><Skeleton className="h-8 w-8 rounded-full" /></TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
+    )
   }
 
   return (
@@ -315,7 +394,7 @@ export function ProductsClient({ products: initialProducts }: { products: Produc
                         moveRow={moveRow}
                         onEdit={handleEdit}
                         onDelete={handleDeleteClick}
-                        onDrop={handleSaveOrder}
+                        onDropRow={handleSaveOrder}
                     />
                 ))}
                 </TableBody>
@@ -332,13 +411,14 @@ export function ProductsClient({ products: initialProducts }: { products: Produc
       <ProductDialog
         product={selectedProduct}
         open={dialogOpen}
-        onOpenChange={setDialogOpen}
+        onOpenChange={handleDialogChange}
       />
       {productToDelete && (
         <DeleteConfirmationDialog
           productId={productToDelete}
           open={deleteDialogOpen}
           onOpenChange={setDeleteDialogOpen}
+          onSuccess={fetchProducts}
         />
       )}
     </>

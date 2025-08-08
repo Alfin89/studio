@@ -1,6 +1,5 @@
 
 import React from 'react';
-import { getProducts } from '@/lib/db';
 import { ProductsClient } from '@/components/dashboard/products-client';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -52,12 +51,10 @@ function ProductsSkeleton() {
   );
 }
 
-export default async function DashboardProductsPage() {
-  const products = await getProducts();
-
+export default function DashboardProductsPage() {
   return (
      <React.Suspense fallback={<ProductsSkeleton />}>
-        <ProductsClient products={products} />
+        <ProductsClient />
      </React.Suspense>
   );
 }
