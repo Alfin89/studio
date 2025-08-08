@@ -10,6 +10,7 @@ import {
   YAxis,
   Tooltip,
   Legend,
+  CartesianGrid,
 } from 'recharts';
 import {
   Card,
@@ -38,6 +39,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 import { handleTrackConversion } from '@/lib/actions';
 import { useToast } from '@/hooks/use-toast';
+import { useIsMobile } from '@/hooks/use-mobile';
 
 
 const chartConfig = {
@@ -93,6 +95,7 @@ function TrackConversionButton({ productId }: { productId: string }) {
 export default function AnalyticsPage() {
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
+  const isMobile = useIsMobile();
 
   useEffect(() => {
     async function fetchData() {
@@ -123,7 +126,7 @@ export default function AnalyticsPage() {
           <Card><CardHeader><Skeleton className="h-4 w-2/3" /></CardHeader><CardContent><Skeleton className="h-8 w-1/2" /></CardContent></Card>
           <Card><CardHeader><Skeleton className="h-4 w-2/3" /></CardHeader><CardContent><Skeleton className="h-8 w-1/2" /></CardContent></Card>
         </div>
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-7">
+        <div className="grid gap-4 md:grid-cols-1 lg:grid-cols-7">
           <Card className="lg:col-span-4"><CardContent className="pt-6"><Skeleton className="h-[300px] w-full" /></CardContent></Card>
           <Card className="lg:col-span-3"><CardContent className="pt-6"><Skeleton className="h-[300px] w-full" /></CardContent></Card>
         </div>
@@ -133,7 +136,7 @@ export default function AnalyticsPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">
@@ -193,7 +196,7 @@ export default function AnalyticsPage() {
           </CardContent>
         </Card>
       </div>
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-7">
+      <div className="grid gap-4 lg:grid-cols-7">
         <Card className="lg:col-span-4">
           <CardHeader>
             <CardTitle>Product Clicks</CardTitle>
@@ -202,35 +205,45 @@ export default function AnalyticsPage() {
             </CardDescription>
           </CardHeader>
           <CardContent className="pl-2">
-            <ChartContainer config={chartConfig} className="h-[300px] w-full">
+            <ChartContainer config={chartConfig} className="h-[350px] w-full">
               <ResponsiveContainer>
                 <BarChart
                   accessibilityLayer
                   data={products}
-                  layout="vertical"
-                  margin={{ left: 10, top: 10, right: 10, bottom: 10 }}
+                  layout={isMobile ? 'horizontal' : 'vertical'}
+                  margin={isMobile ? { top: 10, right: 10, bottom: 10, left: 10 } : { top: 10, right: 10, bottom: 10, left: 100 }}
                 >
-                  <YAxis
-                    dataKey="name"
-                    type="category"
-                    tickLine={false}
-                    tickMargin={10}
-                    axisLine={false}
-                    className="text-xs"
-                    width={100}
-                    interval={0}
-                  />
-                  <XAxis dataKey="clicks" type="number" hide />
+                  {isMobile ? (
+                    <>
+                      <XAxis dataKey="name" type="category" tick={false} axisLine={false} />
+                      <YAxis dataKey="clicks" type="number" allowDecimals={false} />
+                      <CartesianGrid vertical={false} />
+                    </>
+                  ) : (
+                    <>
+                      <YAxis
+                        dataKey="name"
+                        type="category"
+                        tickLine={false}
+                        tickMargin={10}
+                        axisLine={false}
+                        className="text-xs"
+                        width={100}
+                        interval={0}
+                      />
+                      <XAxis dataKey="clicks" type="number" hide />
+                       <CartesianGrid horizontal={false} />
+                    </>
+                  )}
                   <Tooltip
                     cursor={{ fill: 'hsl(var(--muted))' }}
-                    content={<ChartTooltipContent />}
+                    content={<ChartTooltipContent indicator="dot" />}
                   />
                   <Legend />
                   <Bar
                     dataKey="clicks"
-                    layout="vertical"
                     fill="var(--color-clicks)"
-                    radius={4}
+                    radius={isMobile ? [2, 2, 0, 0] : [0, 4, 4, 0]}
                   />
                 </BarChart>
               </ResponsiveContainer>
@@ -245,46 +258,48 @@ export default function AnalyticsPage() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Product</TableHead>
-                  <TableHead className="text-right">Clicks</TableHead>
-                  <TableHead className="text-right">Conv.</TableHead>
-                  <TableHead className="text-right">Rate</TableHead>
-                  <TableHead className="text-center w-[50px]">Track</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {products
-                  .sort((a, b) => b.clicks - a.clicks)
-                  .map((product) => {
-                    const conversionRate =
-                      product.clicks > 0
-                        ? (product.conversions / product.clicks) * 100
-                        : 0;
-                    return (
-                      <TableRow key={product.id}>
-                        <TableCell className="font-medium">
-                          {product.name}
-                        </TableCell>
-                        <TableCell className="text-right">
-                          {product.clicks.toString()}
-                        </TableCell>
-                        <TableCell className="text-right">
-                          {product.conversions.toString()}
-                        </TableCell>
-                        <TableCell className="text-right">
-                          {conversionRate.toFixed(2)}%
-                        </TableCell>
-                        <TableCell className="text-center">
-                           <TrackConversionButton productId={product.id} />
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
-              </TableBody>
-            </Table>
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Product</TableHead>
+                    <TableHead className="text-right">Clicks</TableHead>
+                    <TableHead className="text-right">Conv.</TableHead>
+                    <TableHead className="text-right">Rate</TableHead>
+                    <TableHead className="text-center w-[50px]">Track</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {products
+                    .sort((a, b) => b.clicks - a.clicks)
+                    .map((product) => {
+                      const conversionRate =
+                        product.clicks > 0
+                          ? (product.conversions / product.clicks) * 100
+                          : 0;
+                      return (
+                        <TableRow key={product.id}>
+                          <TableCell className="font-medium whitespace-nowrap">
+                            {product.name}
+                          </TableCell>
+                          <TableCell className="text-right">
+                            {product.clicks.toString()}
+                          </TableCell>
+                          <TableCell className="text-right">
+                            {product.conversions.toString()}
+                          </TableCell>
+                          <TableCell className="text-right">
+                            {conversionRate.toFixed(2)}%
+                          </TableCell>
+                          <TableCell className="text-center">
+                            <TrackConversionButton productId={product.id} />
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                </TableBody>
+              </Table>
+            </div>
           </CardContent>
         </Card>
       </div>
