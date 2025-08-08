@@ -1,4 +1,5 @@
 
+import React from 'react';
 import { getProducts } from '@/lib/db';
 import { ProductsClient } from '@/components/dashboard/products-client';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
