@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useEffect, useState, useTransition, useActionState } from 'react';
+import { useEffect, useTransition, useActionState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
@@ -15,7 +15,6 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from '@/components/ui/dialog';
 import {
   Form,
@@ -48,7 +47,8 @@ type ProductFormValues = z.infer<typeof productFormSchema>;
 
 interface ProductDialogProps {
   product?: Product;
-  children: React.ReactNode;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
 }
 
 const aiInitialState = {
@@ -106,21 +106,19 @@ function AISubmitButton({ form }: { form: any }) {
   );
 }
 
-export function ProductDialog({ product, children }: ProductDialogProps) {
-  const [open, setOpen] = useState(false);
+export function ProductDialog({ product, open, onOpenChange }: ProductDialogProps) {
   const { toast } = useToast();
-  
   const [submitState, submitFormAction, isSubmitPending] = useActionState(handleProductSubmit, submitInitialState);
 
   const form = useForm<ProductFormValues>({
     resolver: zodResolver(productFormSchema),
     defaultValues: {
-      id: product?.id || '',
-      name: product?.name || '',
-      affiliateLink: product?.affiliateLink || '',
-      imageUrl: product?.imageUrl || '',
+      id: '',
+      name: '',
+      affiliateLink: '',
+      imageUrl: '',
       context: '',
-      description: product?.description || '',
+      description: '',
     },
   });
 
@@ -131,7 +129,7 @@ export function ProductDialog({ product, children }: ProductDialogProps) {
         title: product ? 'Product Updated!' : 'Product Added!',
         description: submitState.message,
       });
-      setOpen(false);
+      onOpenChange(false);
     } else {
        toast({
         variant: 'destructive',
@@ -144,17 +142,8 @@ export function ProductDialog({ product, children }: ProductDialogProps) {
 
 
   useEffect(() => {
-    if (!open) {
-       form.reset({
-        id: '',
-        name: '',
-        affiliateLink: '',
-        imageUrl: '',
-        context: '',
-        description: '',
-      });
-    } else {
-        form.reset({
+    if (open) {
+      form.reset({
         id: product?.id || '',
         name: product?.name || '',
         affiliateLink: product?.affiliateLink || '',
@@ -166,8 +155,7 @@ export function ProductDialog({ product, children }: ProductDialogProps) {
   }, [open, product, form]);
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>{children}</DialogTrigger>
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[625px]">
         <DialogHeader>
           <DialogTitle>{product ? 'Edit Product' : 'Add New Product'}</DialogTitle>
@@ -259,7 +247,7 @@ export function ProductDialog({ product, children }: ProductDialogProps) {
               )}
             />
             <DialogFooter>
-              <Button type="button" variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>
+              <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
               <Button type="submit" disabled={isSubmitPending}>
                 {isSubmitPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
                 {product ? 'Save Changes' : 'Add Product'}
