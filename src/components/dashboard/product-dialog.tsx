@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useTransition } from 'react';
 import { useActionState } from 'react';
 import { useFormStatus } from 'react-dom';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -78,7 +78,8 @@ function SubmitButton({isEditing}: {isEditing: boolean}) {
 }
 
 function AISubmitButton({ form }: { form: any }) {
-  const [aiState, aiFormAction, isAIPending] = useActionState(handleGenerateDescription, aiInitialState);
+  const [isAIPending, startAITransition] = useTransition();
+  const [aiState, aiFormAction] = useActionState(handleGenerateDescription, aiInitialState);
   const { toast } = useToast();
   
   useEffect(() => {
@@ -98,10 +99,12 @@ function AISubmitButton({ form }: { form: any }) {
   }, [aiState, form, toast]);
 
   const onGenerate = () => {
-    const formData = new FormData();
-    formData.append('title', form.getValues('name'));
-    formData.append('context', form.getValues('context'));
-    aiFormAction(formData);
+    startAITransition(() => {
+      const formData = new FormData();
+      formData.append('title', form.getValues('name'));
+      formData.append('context', form.getValues('context'));
+      aiFormAction(formData);
+    });
   }
 
   return (
@@ -136,6 +139,7 @@ export function ProductDialog({ product, children, onProductAdded, onProductUpda
 
   // Effect for form submission (add/edit product)
    useEffect(() => {
+    if (submitState.message === '') return;
     if (submitState.success && submitState.product) {
       toast({
         title: product ? 'Product Updated!' : 'Product Added!',
@@ -300,4 +304,3 @@ export function ProductDialog({ product, children, onProductAdded, onProductUpda
     </Dialog>
   );
 }
-
