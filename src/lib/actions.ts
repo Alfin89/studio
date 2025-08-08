@@ -124,3 +124,4 @@ export async function handleProductClick(productId: string) {
   await trackProductClick(productId);
   revalidatePath('/dashboard/analytics');
 }
+

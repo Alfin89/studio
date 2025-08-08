@@ -77,40 +77,10 @@ function SubmitButton({isEditing}: {isEditing: boolean}) {
   )
 }
 
-function AISubmitButton() {
-  const { pending } = useFormStatus();
-  return (
-    <Button type="submit" size="sm" variant="outline" disabled={pending}>
-      {pending ? (
-        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-      ) : (
-        <Sparkles className="mr-2 h-4 w-4" />
-      )}
-      Generate with AI
-    </Button>
-  );
-}
-
-export function ProductDialog({ product, children, onProductAdded, onProductUpdated }: ProductDialogProps) {
-  const [open, setOpen] = useState(false);
+function AISubmitButton({ form }: { form: any }) {
+  const [aiState, aiFormAction, isAIPending] = useActionState(handleGenerateDescription, aiInitialState);
   const { toast } = useToast();
   
-  const [aiState, aiFormAction] = useActionState(handleGenerateDescription, aiInitialState);
-  const [submitState, submitFormAction] = useActionState(handleProductSubmit, submitInitialState);
-
-  const form = useForm<ProductFormValues>({
-    resolver: zodResolver(productFormSchema),
-    defaultValues: {
-      id: product?.id || '',
-      name: product?.name || '',
-      affiliateLink: product?.affiliateLink || '',
-      imageUrl: product?.imageUrl || '',
-      context: '',
-      description: product?.description || '',
-    },
-  });
-
-  // Effect for AI description generation
   useEffect(() => {
     if (aiState.success && aiState.description) {
       form.setValue('description', aiState.description, { shouldValidate: true });
@@ -126,6 +96,43 @@ export function ProductDialog({ product, children, onProductAdded, onProductUpda
       });
     }
   }, [aiState, form, toast]);
+
+  const onGenerate = () => {
+    const formData = new FormData();
+    formData.append('title', form.getValues('name'));
+    formData.append('context', form.getValues('context'));
+    aiFormAction(formData);
+  }
+
+  return (
+    <Button type="button" size="sm" variant="outline" disabled={isAIPending} onClick={onGenerate}>
+      {isAIPending ? (
+        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+      ) : (
+        <Sparkles className="mr-2 h-4 w-4" />
+      )}
+      Generate with AI
+    </Button>
+  );
+}
+
+export function ProductDialog({ product, children, onProductAdded, onProductUpdated }: ProductDialogProps) {
+  const [open, setOpen] = useState(false);
+  const { toast } = useToast();
+  
+  const [submitState, submitFormAction, isSubmitPending] = useActionState(handleProductSubmit, submitInitialState);
+
+  const form = useForm<ProductFormValues>({
+    resolver: zodResolver(productFormSchema),
+    defaultValues: {
+      id: product?.id || '',
+      name: product?.name || '',
+      affiliateLink: product?.affiliateLink || '',
+      imageUrl: product?.imageUrl || '',
+      context: '',
+      description: product?.description || '',
+    },
+  });
 
   // Effect for form submission (add/edit product)
    useEffect(() => {
@@ -176,6 +183,16 @@ export function ProductDialog({ product, children, onProductAdded, onProductUpda
     }
   }, [open, product, form]);
 
+  const handleSubmit = (data: ProductFormValues) => {
+    const formData = new FormData();
+    Object.entries(data).forEach(([key, value]) => {
+      if (value !== undefined && value !== null) {
+        formData.append(key, value.toString());
+      }
+    });
+    submitFormAction(formData);
+  };
+
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>{children}</DialogTrigger>
@@ -188,7 +205,7 @@ export function ProductDialog({ product, children, onProductAdded, onProductUpda
         </DialogHeader>
         <Form {...form}>
           {/* Main form for Adding/Editing a product */}
-          <form action={submitFormAction} className="space-y-4">
+          <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4">
              <input type="hidden" {...form.register('id')} />
 
             <FormField
@@ -233,9 +250,7 @@ export function ProductDialog({ product, children, onProductAdded, onProductUpda
               />
             </div>
             
-            {/* Nested form for AI generation */}
-            <form action={aiFormAction} className="space-y-2 rounded-lg border bg-background/10 p-4">
-               <input type="hidden" name="title" value={form.watch('name')} />
+            <div className="space-y-2 rounded-lg border bg-background/10 p-4">
                <FormField
                 control={form.control}
                 name="context"
@@ -243,7 +258,7 @@ export function ProductDialog({ product, children, onProductAdded, onProductUpda
                   <FormItem>
                     <div className="flex justify-between items-center mb-2">
                       <FormLabel>Description AI Context</FormLabel>
-                      <AISubmitButton />
+                      <AISubmitButton form={form} />
                     </div>
                      <p className="text-sm text-muted-foreground mb-2">Provide keywords or features to improve the description.</p>
                     <FormControl>
@@ -253,7 +268,7 @@ export function ProductDialog({ product, children, onProductAdded, onProductUpda
                   </FormItem>
                 )}
               />
-            </form>
+            </div>
             
             <FormField
               control={form.control}
@@ -274,7 +289,10 @@ export function ProductDialog({ product, children, onProductAdded, onProductUpda
             />
             <DialogFooter>
               <Button type="button" variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>
-              <SubmitButton isEditing={!!product} />
+              <Button type="submit" disabled={isSubmitPending}>
+                {isSubmitPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                {product ? 'Save Changes' : 'Add Product'}
+              </Button>
             </DialogFooter>
           </form>
         </Form>
@@ -282,3 +300,4 @@ export function ProductDialog({ product, children, onProductAdded, onProductUpda
     </Dialog>
   );
 }
+
