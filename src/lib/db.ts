@@ -7,14 +7,15 @@ import { db } from './firebase';
 import { initialProducts, initialUser } from './data';
 import type { Product, Profile } from './types';
 import { headers } from 'next/headers';
-import { getAuth } from 'firebase-admin/auth';
-import { adminApp } from './firebase-admin';
 
 async function getUserId(): Promise<string | null> {
     const authorization = headers().get('Authorization');
     if (authorization?.startsWith('Bearer ')) {
         const idToken = authorization.split('Bearer ')[1];
         try {
+            // Dynamically import firebase-admin ONLY when needed.
+            const { getAuth } = await import('firebase-admin/auth');
+            const { adminApp } = await import('./firebase-admin');
             const decodedToken = await getAuth(adminApp).verifyIdToken(idToken);
             return decodedToken.uid;
         } catch (error) {
