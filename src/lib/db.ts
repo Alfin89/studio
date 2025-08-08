@@ -5,35 +5,37 @@ import { collection, getDocs, doc, getDoc, setDoc, runTransaction, deleteDoc, up
 import { db } from './firebase';
 import type { Product, Profile } from './types';
 import { initialUser, initialProducts } from './data';
-import { auth } from './auth';
+import { getAuth } from 'firebase/auth';
+import { getAdminApp } from './firebase-admin';
+
+
+async function getUserIdFromServer(): Promise<string | null> {
+    // This is a placeholder for a real server-side session management.
+    // In a real app, you would get the user from a verified token or session cookie.
+    // For now, we will assume no user is logged in on the server unless a
+    // mechanism is implemented to verify the user's session from a request.
+    return null; 
+}
+
 
 export async function getUserId(userIdOverride?: string): Promise<string | null> {
     if (userIdOverride) {
       return userIdOverride;
     }
     
-    // This is a server-side check. In a real app, you'd get this from a server-side session.
-    // For this prototype, we'll rely on the client-side auth state.
-    // This function will primarily be useful on the client by calling `getAuth().currentUser`.
-    // A server-side implementation is more complex and beyond the current scope.
-    if (auth.currentUser) {
-        return auth.currentUser.uid;
-    }
-
-    // This is a bit of a hack for client components that become server components
-    // during SSR. We can't easily get the user, so we have to rely on an override
-    // or the client-side fetching it.
+    // Attempt to get user from client-side auth if available
+    // This will only work in client components or client-side initiated server actions.
     try {
-        const { getAuth } = await import('firebase/auth');
         const clientAuth = getAuth();
         if (clientAuth.currentUser) {
             return clientAuth.currentUser.uid;
         }
     } catch(e) {
-        // This will fail on the server, which is expected.
+        // Fails on server, which is expected.
     }
-
-    return null;
+    
+    // Fallback for server-side only contexts
+    return await getUserIdFromServer();
 }
 
 
