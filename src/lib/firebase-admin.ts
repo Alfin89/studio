@@ -31,4 +31,4 @@ export function getAdminApp() {
     }
 }
 
-export const adminAuth = getAdminApp();
+export const adminAuth = getAdminApp().auth();
