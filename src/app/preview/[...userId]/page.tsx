@@ -3,7 +3,7 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { getProducts, getProfile, trackProductClick } from '@/lib/db';
+import { getProducts, getProfile } from '@/lib/db';
 import { ProductCard } from '@/components/preview/product-card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -22,8 +22,11 @@ function PreviewPageContent({ userId }: { userId?: string }) {
 
   useEffect(() => {
     async function fetchData() {
+      if (!userId) {
+        setLoading(false);
+        return;
+      }
       try {
-        // Use the provided userId for fetching data.
         const [profileData, productsData] = await Promise.all([
           getProfile(userId),
           getProducts(userId)
@@ -44,11 +47,6 @@ function PreviewPageContent({ userId }: { userId?: string }) {
     fetchData();
   }, [userId]);
   
-  const handleProductClick = async (productId: string) => {
-    if (userId) {
-      await trackProductClick(userId, productId);
-    }
-  };
 
   const filteredProducts = products.filter(
     (product) =>
@@ -151,7 +149,7 @@ function PreviewPageContent({ userId }: { userId?: string }) {
             <ProductCard 
               key={product.id} 
               product={product} 
-              onProductClick={() => handleProductClick(product.id)}
+              userId={userId}
             />
           ))}
         </div>
@@ -184,7 +182,6 @@ function CardSkeleton() {
 }
 
 export default function PreviewPage({ params }: { params: { userId: string[] } }) {
-    // The userId is an array from the catch-all route. We want the first element.
     const userId = params.userId?.[0];
     return (
         <PreviewPageContent userId={userId} />

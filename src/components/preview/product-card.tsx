@@ -5,18 +5,19 @@ import Image from 'next/image';
 import Link from 'next/link';
 import type { Product } from '@/lib/types';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { trackProductClick } from '@/lib/db';
 
 interface ProductCardProps {
   product: Product;
-  onProductClick: () => void;
+  userId?: string;
 }
 
-export function ProductCard({ product, onProductClick }: ProductCardProps) {
+export function ProductCard({ product, userId }: ProductCardProps) {
   const handleClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
-    // Prevent the default link navigation so we can track the click first.
     e.preventDefault();
-    onProductClick();
-    // Open the link in a new tab after tracking.
+    if (userId) {
+      trackProductClick(userId, product.id);
+    }
     window.open(product.affiliateLink, '_blank', 'noopener,noreferrer');
   };
 

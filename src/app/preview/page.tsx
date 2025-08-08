@@ -3,7 +3,7 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { getProducts, getProfile } from '@/lib/db';
+import { getProducts, getProfile, getUserId } from '@/lib/db';
 import { ProductCard } from '@/components/preview/product-card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -17,16 +17,21 @@ function PreviewPageContent() {
   const [products, setProducts] = useState<Product[]>([]);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
+  const [userId, setUserId] = useState<string | null>(null);
 
   useEffect(() => {
     async function fetchData() {
       try {
-        const [profileData, productsData] = await Promise.all([
-          getProfile(),
-          getProducts()
-        ]);
-        setProfile(profileData);
-        setProducts(productsData);
+        const currentUserId = await getUserId();
+        setUserId(currentUserId);
+        if (currentUserId) {
+            const [profileData, productsData] = await Promise.all([
+            getProfile(currentUserId),
+            getProducts(currentUserId)
+            ]);
+            setProfile(profileData);
+            setProducts(productsData);
+        }
       } catch (error) {
         console.error("Failed to fetch data:", error);
       } finally {
@@ -63,7 +68,7 @@ function PreviewPageContent() {
   }
 
   if (!profile) {
-    return <div>Profile not found.</div>
+    return <div>Please log in to see your preview.</div>
   }
 
   return (
@@ -123,7 +128,7 @@ function PreviewPageContent() {
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
           {filteredProducts.map((product) => (
-            <ProductCard key={product.id} product={product} />
+            <ProductCard key={product.id} product={product} userId={userId ?? undefined} />
           ))}
         </div>
 
