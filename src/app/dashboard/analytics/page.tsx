@@ -196,7 +196,7 @@ export default function AnalyticsPage() {
           </CardContent>
         </Card>
       </div>
-      <div className="grid gap-4 lg:grid-cols-7">
+      <div className="grid gap-4 md:grid-cols-1 lg:grid-cols-7">
         <Card className="lg:col-span-4">
           <CardHeader>
             <CardTitle>Product Clicks</CardTitle>
@@ -266,7 +266,7 @@ export default function AnalyticsPage() {
                     <TableHead className="text-right">Clicks</TableHead>
                     <TableHead className="text-right">Conv.</TableHead>
                     <TableHead className="text-right">Rate</TableHead>
-                    <TableHead className="text-center w-[50px]">Track</TableHead>
+                    <TableHead className="text-center">Track</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -279,7 +279,7 @@ export default function AnalyticsPage() {
                           : 0;
                       return (
                         <TableRow key={product.id}>
-                          <TableCell className="font-medium whitespace-nowrap">
+                          <TableCell className="font-medium">
                             {product.name}
                           </TableCell>
                           <TableCell className="text-right">
