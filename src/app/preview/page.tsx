@@ -11,44 +11,37 @@ import { Input } from '@/components/ui/input';
 import { Instagram, Search, Twitter, Youtube } from 'lucide-react';
 import type { Product, Profile } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
-import { onAuthStateChanged } from '@/lib/auth-client';
 import { ArsenalLogo } from '@/components/icons';
+
+// NOTE: This page is now in single-user mode. Authentication is bypassed.
+const HARDCODED_USER_ID = "_SINGLE_USER_";
+
 
 function PreviewPageContent() {
   const [searchQuery, setSearchQuery] = useState('');
   const [products, setProducts] = useState<Product[]>([]);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
-  const [userId, setUserId] = useState<string | null>(null);
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(async (user) => {
+    async function fetchData() {
       setLoading(true);
-      if (user) {
-        setUserId(user.uid);
-        try {
-          const [profileData, productsData] = await Promise.all([
-            getProfile(user.uid),
-            getProducts(user.uid),
-          ]);
-          setProfile(profileData);
-          setProducts(productsData);
-        } catch (error) {
-          console.error('Failed to fetch data:', error);
-          setProfile(null);
-          setProducts([]);
-        } finally {
-          setLoading(false);
-        }
-      } else {
-        setUserId(null);
+      try {
+        const [profileData, productsData] = await Promise.all([
+          getProfile(HARDCODED_USER_ID),
+          getProducts(HARDCODED_USER_ID),
+        ]);
+        setProfile(profileData);
+        setProducts(productsData);
+      } catch (error) {
+        console.error('Failed to fetch data:', error);
         setProfile(null);
         setProducts([]);
+      } finally {
         setLoading(false);
       }
-    });
-
-    return () => unsubscribe();
+    }
+    fetchData();
   }, []);
 
   const filteredProducts = products.filter(
@@ -81,12 +74,12 @@ function PreviewPageContent() {
     return (
          <div className="flex flex-col min-h-screen items-center justify-center text-center p-4">
             <ArsenalLogo className="w-16 h-16 text-muted-foreground mb-4" />
-            <h1 className="text-2xl font-bold text-foreground mb-2">Please log in</h1>
+            <h1 className="text-2xl font-bold text-foreground mb-2">Showcase Not Available</h1>
             <p className="text-muted-foreground mb-6">
-                You need to be logged in to view your personal showcase preview.
+                The showcase could not be loaded at this time.
             </p>
             <Button asChild>
-                <Link href="/login">Go to Login</Link>
+                <Link href="/">Back to Home</Link>
             </Button>
         </div>
     );
@@ -149,7 +142,7 @@ function PreviewPageContent() {
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
           {filteredProducts.map((product) => (
-            <ProductCard key={product.id} product={product} userId={userId ?? undefined} />
+            <ProductCard key={product.id} product={product} userId={HARDCODED_USER_ID} />
           ))}
         </div>
 

@@ -36,8 +36,8 @@ import {
 import { cn } from '@/lib/utils';
 import { getProducts } from '@/lib/db';
 import { Skeleton } from '@/components/ui/skeleton';
-import { onAuthStateChanged } from '@/lib/auth-client';
 
+const HARDCODED_USER_ID = "_SINGLE_USER_";
 
 const deleteInitialState = {
   success: false,
@@ -232,7 +232,6 @@ function DraggableRow({ product, index, moveRow, onEdit, onDelete, onDropRow }: 
 export function ProductsClient() {
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
-  const [userId, setUserId] = useState<string | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<Product | undefined>(undefined);
@@ -256,17 +255,7 @@ export function ProductsClient() {
   }, [toast]);
   
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged((user) => {
-      if (user) {
-        setUserId(user.uid);
-        fetchProducts(user.uid);
-      } else {
-        setUserId(null);
-        setProducts([]);
-        setLoading(false);
-      }
-    });
-    return () => unsubscribe();
+    fetchProducts(HARDCODED_USER_ID);
   }, [fetchProducts]);
 
 
@@ -319,8 +308,8 @@ export function ProductsClient() {
 
   const handleDialogChange = (open: boolean) => {
     setDialogOpen(open);
-    if (!open && userId) {
-      fetchProducts(userId);
+    if (!open) {
+      fetchProducts(HARDCODED_USER_ID);
     }
   }
   
@@ -425,12 +414,12 @@ export function ProductsClient() {
         open={dialogOpen}
         onOpenChange={handleDialogChange}
       />
-      {productToDelete && userId && (
+      {productToDelete && (
         <DeleteConfirmationDialog
           productId={productToDelete}
           open={deleteDialogOpen}
           onOpenChange={setDeleteDialogOpen}
-          onSuccess={() => fetchProducts(userId)}
+          onSuccess={() => fetchProducts(HARDCODED_USER_ID)}
         />
       )}
     </>

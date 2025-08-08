@@ -38,8 +38,10 @@ import { useToast } from '@/hooks/use-toast';
 import { getProfile } from '@/lib/db';
 import { Profile } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
-import { logout, onAuthStateChanged } from '@/lib/auth-client';
-import { deleteCookie, setCookie } from 'cookies-next';
+import { initialUser } from '@/lib/data';
+
+// NOTE: This layout is now in single-user mode. Authentication is bypassed.
+const HARDCODED_USER_ID = "_SINGLE_USER_";
 
 export default function DashboardLayout({
   children,
@@ -50,33 +52,27 @@ export default function DashboardLayout({
   const router = useRouter();
   const { toast } = useToast();
   const [profile, setProfile] = useState<Profile | null>(null);
-  const [userId, setUserId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(async (user) => {
-      if (user) {
-        setUserId(user.uid);
-        const token = await user.getIdToken();
-        setCookie('idToken', token, { path: '/', maxAge: 60 * 60 * 24 });
-        getProfile(user.uid)
-          .then(setProfile)
-          .finally(() => setLoading(false));
-      } else {
-        router.push('/login');
-      }
-    });
-
-    return () => unsubscribe();
-  }, [router]);
+    getProfile(HARDCODED_USER_ID)
+      .then(profile => {
+        if (profile) {
+            setProfile(profile)
+        } else {
+            // In a real app, you might want to create a default profile here.
+            // For now, we'll use a placeholder.
+            setProfile({
+                ...initialUser,
+                email: 'user@example.com'
+            });
+        }
+      })
+      .finally(() => setLoading(false));
+  }, []);
   
-  const handleLogout = async () => {
-    await logout();
-    deleteCookie('idToken');
-    router.push('/login');
-  };
 
-  const shareLink = userId && typeof window !== 'undefined' ? `${window.location.origin}/preview/${userId}` : '';
+  const shareLink = typeof window !== 'undefined' ? `${window.location.origin}/preview/${HARDCODED_USER_ID}` : '';
 
   const copyToClipboard = () => {
     if(!shareLink) return;
@@ -200,9 +196,9 @@ export default function DashboardLayout({
             )}
              <SidebarMenu>
                 <SidebarMenuItem>
-                  <SidebarMenuButton onClick={handleLogout} tooltip="Logout">
+                  <SidebarMenuButton onClick={() => router.push('/')} tooltip="Back to Home">
                     <LogOut />
-                    <span>Logout</span>
+                    <span>Home</span>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
               </SidebarMenu>

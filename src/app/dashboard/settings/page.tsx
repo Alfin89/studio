@@ -35,7 +35,6 @@ import { cn } from '@/lib/utils';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { handleUpdateProfile } from '@/lib/actions';
 import { initialUser } from '@/lib/data';
-import { onAuthStateChanged } from '@/lib/auth-client';
 
 const profileFormSchema = z.object({
   name: z.string().min(2, {
@@ -54,11 +53,12 @@ const profileFormSchema = z.object({
 
 type ProfileFormValues = z.infer<typeof profileFormSchema>;
 
+const HARDCODED_USER_ID = "_SINGLE_USER_";
+
 export default function SettingsPage() {
   const { toast } = useToast();
   const router = useRouter();
   const [loading, setLoading] = useState(true);
-  const [userId, setUserId] = useState<string | null>(null);
 
   const form = useForm<ProfileFormValues>({
     resolver: zodResolver(profileFormSchema),
@@ -72,33 +72,16 @@ export default function SettingsPage() {
   });
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged((user) => {
-        if (user) {
-            setUserId(user.uid);
+    getProfile(HARDCODED_USER_ID)
+      .then(profile => {
+        if (profile) {
+          form.reset(profile);
         } else {
-            setUserId(null);
-            setLoading(false);
+          form.reset(initialUser);
         }
-    });
-    return () => unsubscribe();
-  }, []);
-
-  useEffect(() => {
-    if (userId) {
-      getProfile(userId)
-        .then(profile => {
-          if (profile) {
-            form.reset(profile);
-          } else {
-            form.reset(initialUser);
-          }
-        })
-        .finally(() => setLoading(false));
-    } else {
-      setLoading(false);
-      form.reset(initialUser);
-    }
-  }, [userId, form]);
+      })
+      .finally(() => setLoading(false));
+  }, [form]);
 
   async function onSubmit(data: ProfileFormValues) {
     const result = await handleUpdateProfile(data);

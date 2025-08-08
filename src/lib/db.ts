@@ -9,6 +9,7 @@ import { initialUser, initialProducts } from './data';
 // Function to get all products for a user.
 export async function getProducts(userId: string): Promise<Product[]> {
   if (!userId) {
+    console.warn("getProducts called without a userId.");
     return [];
   }
   const productsCol = collection(db, 'users', userId, 'products');
@@ -17,7 +18,20 @@ export async function getProducts(userId: string): Promise<Product[]> {
     const productSnapshot = await getDocs(q);
     const productList = productSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Product));
     
-    // If a user has no products, we don't create any. They must add them manually.
+    // If a user has no products, and it's the first time for the single user, create them.
+    if (productList.length === 0 && userId === "_SINGLE_USER_") {
+        console.log("No products found for single user, creating initial set...");
+        const batch = writeBatch(db);
+        initialProducts.forEach((product) => {
+            const newProductRef = doc(productsCol);
+            batch.set(newProductRef, product);
+        });
+        await batch.commit();
+        // Refetch after creation
+        const newSnapshot = await getDocs(q);
+        return newSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Product));
+    }
+
     return productList;
   } catch(e) {
     console.error("Failed to fetch products, returning empty array.", e);
@@ -28,6 +42,7 @@ export async function getProducts(userId: string): Promise<Product[]> {
 // Function to get the profile for a user.
 export async function getProfile(userId: string): Promise<Profile | null> {
    if (!userId) {
+    console.warn("getProfile called without a userId.");
     return null;
   }
 
@@ -37,6 +52,13 @@ export async function getProfile(userId: string): Promise<Profile | null> {
     if (profileSnapshot.exists()) {
       return profileSnapshot.data() as Profile;
     } else {
+        // If profile doesn't exist for the single user, create it.
+        if (userId === '_SINGLE_USER_') {
+            console.log("No profile found for single user, creating one...");
+            const newProfile: Profile = { ...initialUser, email: 'user@example.com' };
+            await setDoc(profileDocRef, newProfile);
+            return newProfile;
+        }
         console.warn(`Profile not found for user ${userId}.`);
         return null;
     }
@@ -46,44 +68,9 @@ export async function getProfile(userId: string): Promise<Profile | null> {
   }
 }
 
-// Function to create a profile for a new user. This is NOT a server action.
-export async function createProfileForNewUser(
-  user: { uid: string; email: string | null }
-): Promise<{ success: boolean; message: string }> {
-  if (!user.uid) {
-     return { success: false, message: 'User ID is required to create a profile.' };
-  }
-
-  try {
-    const profileRef = doc(db, 'users', user.uid);
-    
-    // Create profile document
-    const newProfile: Profile = {
-      ...initialUser,
-      email: user.email || '',
-    };
-    await setDoc(profileRef, newProfile);
-
-    // Add initial products
-    const productsRef = collection(db, 'users', user.uid, 'products');
-    const batch = writeBatch(db);
-    initialProducts.forEach((product) => {
-      const newProductRef = doc(productsRef);
-      batch.set(newProductRef, product);
-    });
-    await batch.commit();
-
-    return { success: true, message: 'Profile created successfully.' };
-  } catch (error) {
-    console.error('Error creating profile and initial data:', error);
-    return { success: false, message: 'Failed to initialize user profile.' };
-  }
-}
-
-
 // Function to update the user profile.
 export async function updateProfile(userId: string, profile: Omit<Profile, 'email'>): Promise<{ success: boolean; message: string }> {
-  if (!userId) return { success: false, message: 'Authentication required.' };
+  if (!userId) return { success: false, message: 'User ID not provided.' };
 
   try {
     const profileRef = doc(db, 'users', userId);
@@ -97,7 +84,7 @@ export async function updateProfile(userId: string, profile: Omit<Profile, 'emai
 
 // Function to add a new product.
 export async function addProduct(userId: string, product: Omit<Product, 'id' | 'clicks' | 'conversions' | 'order'>): Promise<{ success: boolean; message: string, product?: Product }> {
-  if (!userId) return { success: false, message: 'Authentication required.' };
+  if (!userId) return { success: false, message: 'User ID not provided.' };
 
   try {
     const productsRef = collection(db, 'users', userId, 'products');
@@ -120,7 +107,7 @@ export async function addProduct(userId: string, product: Omit<Product, 'id' | '
 
 // Function to update an existing product.
 export async function updateProduct(userId: string, product: Omit<Product, 'clicks' | 'conversions' | 'order'>): Promise<{ success: boolean; message: string, product?: Product }> {
-    if (!userId) return { success: false, message: 'Authentication required.' };
+    if (!userId) return { success: false, message: 'User ID not provided.' };
 
     try {
         const productRef = doc(db, 'users', userId, 'products', product.id);
@@ -154,7 +141,7 @@ export async function updateProduct(userId: string, product: Omit<Product, 'clic
 
 // Function to delete a product
 export async function deleteProduct(userId: string, productId: string): Promise<{ success: boolean; message: string }> {
-  if (!userId) return { success: false, message: 'Authentication required.' };
+  if (!userId) return { success: false, message: 'User ID not provided.' };
   
   try {
     const productRef = doc(db, 'users', userId, 'products', productId);
@@ -188,7 +175,7 @@ export async function deleteProduct(userId: string, productId: string): Promise<
 
 // Function to reorder products
 export async function reorderProducts(userId: string, productIds: string[]): Promise<{ success: boolean; message: string }> {
-  if (!userId) return { success: false, message: 'Authentication required.' };
+  if (!userId) return { success: false, message: 'User ID not provided.' };
   
   try {
     const batch = writeBatch(db);
@@ -224,7 +211,7 @@ export async function trackProductClick(userId: string, productId: string) {
 
 // Function to track a product conversion
 export async function trackProductConversion(userId: string, productId: string): Promise<{ success: boolean; message: string }> {
-  if (!userId) return { success: false, message: 'Authentication required.' };
+  if (!userId) return { success: false, message: 'User ID not provided.' };
 
   try {
     const productRef = doc(db, 'users', userId, 'products', productId);
