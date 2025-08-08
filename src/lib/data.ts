@@ -1,4 +1,10 @@
-import type { Product } from '@/lib/types';
+import type { Product, Profile } from '@/lib/types';
+
+export const mockUser: Profile = {
+  name: 'Your Name Here',
+  bio: 'Welcome to my curated collection of favorite products! These are the tools and gadgets I use and recommend.',
+  avatarUrl: 'https://placehold.co/128x128.png',
+};
 
 export const mockProducts: Product[] = [
   {

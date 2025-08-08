@@ -7,3 +7,9 @@ export type Product = {
   clicks: number;
   conversions: number;
 };
+
+export type Profile = {
+  name: string;
+  bio: string;
+  avatarUrl: string;
+};

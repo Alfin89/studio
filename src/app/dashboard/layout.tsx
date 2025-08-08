@@ -35,6 +35,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { usePathname } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
 import { ThemeSwitcher } from '@/components/theme-switcher';
+import { mockUser } from '@/lib/data';
 
 export default function DashboardLayout({
   children,
@@ -93,6 +94,18 @@ export default function DashboardLayout({
                 </SidebarMenuButton>
               </SidebarMenuItem>
               <SidebarMenuItem>
+                 <SidebarMenuButton
+                  asChild
+                  isActive={pathname === '/dashboard/settings'}
+                  tooltip="Settings"
+                >
+                  <Link href="/dashboard/settings">
+                    <Settings />
+                    <span>Settings</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+              <SidebarMenuItem>
                 <SidebarMenuButton asChild tooltip="My Site">
                   <Link href="/preview" target="_blank">
                     <Share2 />
@@ -105,12 +118,12 @@ export default function DashboardLayout({
           <SidebarFooter>
             <div className="flex items-center gap-3 group-data-[collapsible=icon]:p-2 group-data-[collapsible=icon]:w-fit group-data-[collapsible=icon]:justify-center">
               <Avatar>
-                <AvatarImage src="https://placehold.co/40x40.png" />
+                <AvatarImage src={mockUser.avatarUrl} />
                 <AvatarFallback>UN</AvatarFallback>
               </Avatar>
               <div className="flex flex-col group-data-[collapsible=icon]:hidden">
                 <span className="font-semibold text-sm text-foreground">
-                  Your Name
+                  {mockUser.name}
                 </span>
                 <span className="text-xs text-muted-foreground">
                   your.name@example.com
@@ -142,10 +155,12 @@ export default function DashboardLayout({
               </Card>
             </div>
             <ThemeSwitcher />
-            <Button variant="outline" size="icon">
-              <Settings className="h-5 w-5" />
-              <span className="sr-only">Settings</span>
-            </Button>
+            <Link href="/dashboard/settings">
+              <Button variant="outline" size="icon">
+                <Settings className="h-5 w-5" />
+                <span className="sr-only">Settings</span>
+              </Button>
+            </Link>
           </header>
           <main className="flex-1 p-4 md:p-6 lg:p-8">
             <SidebarInset>{children}</SidebarInset>
