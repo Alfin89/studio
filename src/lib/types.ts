@@ -6,6 +6,7 @@ export type Product = {
   affiliateLink: string;
   clicks: number;
   conversions: number;
+  order: number;
 };
 
 export type Profile = {

@@ -3,7 +3,7 @@
 
 import { generateProductDescription } from '@/ai/flows/generate-product-description';
 import { generateProductImage } from '@/ai/flows/generate-product-image';
-import { addProduct, updateProduct, deleteProduct, trackProductClick, trackProductConversion } from '@/lib/db';
+import { addProduct, updateProduct, deleteProduct, trackProductClick, trackProductConversion, reorderProducts } from '@/lib/db';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 
@@ -150,6 +150,32 @@ export async function handleDeleteProduct(prevState: any, formData: FormData) {
   } catch(error) {
     console.error("Error deleting product:", error);
     return { success: false, message: "An unexpected error occurred during deletion." };
+  }
+}
+
+const reorderProductsSchema = z.object({
+  productIds: z.string().transform(val => val.split(',')),
+});
+
+export async function handleReorderProducts(prevState: any, formData: FormData) {
+  const validatedFields = reorderProductsSchema.safeParse({
+    productIds: formData.get('productIds'),
+  });
+
+  if (!validatedFields.success) {
+    return { success: false, message: "Invalid product IDs." };
+  }
+  
+  try {
+    const result = await reorderProducts(validatedFields.data.productIds);
+    if(result.success) {
+      revalidatePath('/dashboard');
+      revalidatePath('/preview');
+      return { success: true, message: "Products reordered." };
+    }
+    return { success: false, message: result.message };
+  } catch(error) {
+    return { success: false, message: "An unexpected error occurred." };
   }
 }
 

@@ -1,7 +1,7 @@
 
 'use server';
 
-import { collection, getDocs, doc, getDoc, setDoc, runTransaction, deleteDoc, updateDoc, increment, addDoc } from 'firebase/firestore';
+import { collection, getDocs, doc, getDoc, setDoc, runTransaction, deleteDoc, updateDoc, increment, addDoc, writeBatch, query, orderBy } from 'firebase/firestore';
 import { db } from './firebase';
 import { initialProducts, initialUser } from './data';
 import type { Product, Profile } from './types';
@@ -21,9 +21,9 @@ async function seedInitialData() {
     if (productsSnap.empty) {
       console.log('No products found, seeding initial products...');
       const batch = runTransaction(db, async (transaction) => {
-        initialProducts.forEach(product => {
+        initialProducts.forEach((product, index) => {
           const newDocRef = doc(productsRef);
-          transaction.set(newDocRef, product);
+          transaction.set(newDocRef, {...product, order: index});
         });
       });
       await batch;
@@ -38,8 +38,9 @@ export async function getProducts(): Promise<Product[]> {
   await seedInitialData(); 
   const productsCol = collection(db, 'products');
   try {
-    const productSnapshot = await getDocs(productsCol);
-    const productList = productSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Product)).sort((a,b) => b.clicks - a.clicks);
+    const q = query(productsCol, orderBy("order"));
+    const productSnapshot = await getDocs(q);
+    const productList = productSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Product));
     return productList;
   } catch(e) {
     console.error("Failed to fetch products, returning empty array.", e);
@@ -75,13 +76,17 @@ export async function updateProfile(profile: Profile): Promise<{ success: boolea
 }
 
 // Function to add a new product.
-export async function addProduct(product: Omit<Product, 'id' | 'clicks' | 'conversions'>): Promise<{ success: boolean; message: string, product?: Product }> {
+export async function addProduct(product: Omit<Product, 'id' | 'clicks' | 'conversions' | 'order'>): Promise<{ success: boolean; message: string, product?: Product }> {
   try {
     const productsRef = collection(db, 'products');
+    const productsSnap = await getDocs(productsRef);
+    const newOrder = productsSnap.size;
+
     const newProductData = {
       ...product,
       clicks: 0,
       conversions: 0,
+      order: newOrder
     };
     const docRef = await addDoc(productsRef, newProductData);
     return { success: true, message: 'Product added successfully.', product: {id: docRef.id, ...newProductData} };
@@ -92,7 +97,7 @@ export async function addProduct(product: Omit<Product, 'id' | 'clicks' | 'conve
 }
 
 // Function to update an existing product.
-export async function updateProduct(product: Omit<Product, 'clicks' | 'conversions'>): Promise<{ success: boolean; message: string, product?: Product }> {
+export async function updateProduct(product: Omit<Product, 'clicks' | 'conversions' | 'order'>): Promise<{ success: boolean; message: string, product?: Product }> {
     try {
         const productRef = doc(db, 'products', product.id);
         const productDoc = await getDoc(productRef);
@@ -126,12 +131,46 @@ export async function updateProduct(product: Omit<Product, 'clicks' | 'conversio
 // Function to delete a product
 export async function deleteProduct(productId: string): Promise<{ success: boolean; message: string }> {
   try {
-    const productRef = doc(db, 'products', productId);
-    await deleteDoc(productRef);
+    await runTransaction(db, async (transaction) => {
+      const productRef = doc(db, 'products', productId);
+      const productSnap = await transaction.get(productRef);
+      if (!productSnap.exists()) {
+        throw new Error("Product not found!");
+      }
+      const deletedOrder = productSnap.data().order;
+      transaction.delete(productRef);
+
+      const productsQuery = query(collection(db, 'products'), orderBy('order'));
+      const productsSnap = await getDocs(productsQuery);
+      
+      productsSnap.docs.forEach(docSnap => {
+        const p = docSnap.data() as Product;
+        if (p.order > deletedOrder) {
+          transaction.update(doc(db, 'products', docSnap.id), { order: p.order - 1 });
+        }
+      });
+    });
+
     return { success: true, message: 'Product deleted successfully.' };
   } catch (error) {
     console.error("Error deleting product: ", error);
     return { success: false, message: 'Failed to delete product.' };
+  }
+}
+
+// Function to reorder products
+export async function reorderProducts(productIds: string[]): Promise<{ success: boolean; message: string }> {
+  try {
+    const batch = writeBatch(db);
+    productIds.forEach((id, index) => {
+      const productRef = doc(db, 'products', id);
+      batch.update(productRef, { order: index });
+    });
+    await batch.commit();
+    return { success: true, message: 'Products reordered successfully.' };
+  } catch (error) {
+    console.error("Error reordering products: ", error);
+    return { success: false, message: 'Failed to reorder products.' };
   }
 }
 

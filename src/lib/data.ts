@@ -23,6 +23,7 @@ export const initialProducts: Omit<Product, 'id'>[] = [
     affiliateLink: 'https://example.com/drone',
     clicks: 1258,
     conversions: 87,
+    order: 0,
   },
   {
     name: 'Ergonomic Mechanical Keyboard',
@@ -31,6 +32,7 @@ export const initialProducts: Omit<Product, 'id'>[] = [
     affiliateLink: 'https://example.com/keyboard',
     clicks: 982,
     conversions: 61,
+    order: 1,
   },
   {
     name: 'Smart Home Hub & Speaker',
@@ -39,6 +41,7 @@ export const initialProducts: Omit<Product, 'id'>[] = [
     affiliateLink: 'https://example.com/hub',
     clicks: 743,
     conversions: 45,
+    order: 2,
   },
   {
     name: 'Portable Espresso Maker',
@@ -47,5 +50,6 @@ export const initialProducts: Omit<Product, 'id'>[] = [
     affiliateLink: 'https://example.com/espresso',
     clicks: 1540,
     conversions: 112,
+    order: 3,
   },
 ];
