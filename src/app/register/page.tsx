@@ -25,11 +25,12 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { createUserWithEmailAndPassword, db } from '@/lib/firebase';
+import { auth, db } from '@/lib/firebase';
+import { createUserWithEmailAndPassword } from 'firebase/auth';
+import { doc, setDoc } from 'firebase/firestore';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { AlertCircle } from 'lucide-react';
 import { ArsenalLogo } from '@/components/icons';
-import { doc, setDoc } from 'firebase/firestore';
 import type { Profile } from '@/lib/types';
 
 
@@ -62,7 +63,7 @@ export default function RegisterPage() {
     setIsSubmitting(true);
     try {
       // Step 1: Create user in Firebase Auth
-      const userCredential = await createUserWithEmailAndPassword(data.email, data.password);
+      const userCredential = await createUserWithEmailAndPassword(auth, data.email, data.password);
       const user = userCredential.user;
 
       if (user) {
@@ -88,12 +89,23 @@ export default function RegisterPage() {
 
     } catch (error: any) {
       let errorMessage = 'An unexpected error occurred. Please try again.';
-      if (error.code === 'auth/email-already-in-use') {
-        errorMessage = 'This email address is already in use by another account.';
-      } else if (error.code === 'auth/weak-password') {
-        errorMessage = 'The password is too weak. Please use a stronger password.';
+       if (error.code) {
+        switch (error.code) {
+          case 'auth/email-already-in-use':
+            errorMessage = 'This email address is already in use by another account.';
+            break;
+          case 'auth/weak-password':
+            errorMessage = 'The password is too weak. Please use a stronger password.';
+            break;
+          case 'auth/invalid-email':
+            errorMessage = 'The email address is not valid.';
+            break;
+          default:
+            errorMessage = error.message;
+            break;
+        }
       } else if (error.message) {
-        errorMessage = error.message;
+         errorMessage = error.message;
       }
       setError(errorMessage);
     } finally {

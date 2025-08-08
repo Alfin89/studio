@@ -1,11 +1,7 @@
 
 import { initializeApp, getApps, getApp, FirebaseApp } from 'firebase/app';
 import { getFirestore } from 'firebase/firestore';
-import { 
-  getAuth,
-  createUserWithEmailAndPassword,
-  signInWithEmailAndPassword,
-} from 'firebase/auth';
+import { getAuth } from 'firebase/auth';
 
 const firebaseConfig = {
   "projectId": "affiliate-arsenal-jofm2",
@@ -27,10 +23,4 @@ if (getApps().length === 0) {
 const db = getFirestore(app);
 const auth = getAuth(app);
 
-export { 
-  app, 
-  db, 
-  auth,
-  createUserWithEmailAndPassword,
-  signInWithEmailAndPassword 
-};
+export { app, db, auth };

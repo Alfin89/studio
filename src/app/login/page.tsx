@@ -26,7 +26,8 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
-import { signInWithEmailAndPassword } from '@/lib/firebase';
+import { auth } from '@/lib/firebase';
+import { signInWithEmailAndPassword } from 'firebase/auth';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { AlertCircle } from 'lucide-react';
 import { ArsenalLogo } from '@/components/icons';
@@ -58,7 +59,7 @@ export default function LoginPage() {
   async function onSubmit(data: LoginFormValues) {
     setError(null);
     try {
-      await signInWithEmailAndPassword(data.email, data.password);
+      await signInWithEmailAndPassword(auth, data.email, data.password);
       router.push('/auth?redirectTo=/dashboard');
     } catch (error: any) {
       const errorCode = error.code;
@@ -139,5 +140,3 @@ export default function LoginPage() {
     </div>
   );
 }
-
-    
