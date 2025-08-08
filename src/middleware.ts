@@ -1,34 +1,22 @@
 
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
-import { auth } from 'firebase-admin';
-import { adminApp } from './lib/firebase-admin';
-
-async function verifyToken(token: string) {
-    try {
-        await auth(adminApp).verifyIdToken(token);
-        return true;
-    } catch (error) {
-        console.error("Token verification failed:", error);
-        return false;
-    }
-}
 
 export async function middleware(request: NextRequest) {
   const tokenCookie = request.cookies.get('firebaseIdToken');
   const token = tokenCookie?.value;
   const { pathname } = request.nextUrl
 
-  const isTokenValid = token ? await verifyToken(token) : false;
+  const isTokenPresent = !!token;
 
-  if (pathname.startsWith('/dashboard') && !isTokenValid) {
+  if (pathname.startsWith('/dashboard') && !isTokenPresent) {
     const url = request.nextUrl.clone()
     url.pathname = '/login';
     url.search = '';
     return NextResponse.redirect(url);
   }
     
-  if ((pathname === '/login' || pathname === '/register') && isTokenValid) {
+  if ((pathname === '/login' || pathname === '/register') && isTokenPresent) {
      const url = request.nextUrl.clone()
      url.pathname = '/dashboard';
      url.search = '';
@@ -36,6 +24,7 @@ export async function middleware(request: NextRequest) {
   }
 
   // Add the user token to the request headers for server components
+  // This part is crucial for server components to be able to verify the user
   const requestHeaders = new Headers(request.headers);
   if (token) {
     requestHeaders.set('Authorization', `Bearer ${token}`);
