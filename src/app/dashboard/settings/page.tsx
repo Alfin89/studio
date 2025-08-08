@@ -29,11 +29,12 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { getProfile, updateProfile } from '@/lib/db';
+import { getProfile } from '@/lib/db';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { handleUpdateProfile } from '@/lib/actions';
+import { initialUser } from '@/lib/data';
 
 const profileFormSchema = z.object({
   name: z.string().min(2, {
@@ -71,7 +72,13 @@ export default function SettingsPage() {
   useEffect(() => {
     getProfile()
       .then(profile => {
-        form.reset(profile);
+        if (profile) {
+          form.reset(profile);
+        } else {
+          // This case should ideally not be hit for a logged-in user
+          // but as a fallback, we can use the initial user data.
+          form.reset(initialUser);
+        }
       })
       .finally(() => setLoading(false));
   }, [form]);
@@ -83,6 +90,8 @@ export default function SettingsPage() {
         title: 'Profile Updated',
         description: 'Your profile information has been saved.',
       });
+      // We use router.refresh() instead of revalidatePath because this is a client component
+      // and we want to re-fetch the server props for the layout.
       router.refresh();
     } else {
       toast({

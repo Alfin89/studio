@@ -63,11 +63,11 @@ export async function getProducts(userIdOverride?: string): Promise<Product[]> {
 }
 
 // Function to get the user profile for the current user.
-export async function getProfile(userIdOverride?: string): Promise<Profile> {
+export async function getProfile(userIdOverride?: string): Promise<Profile | null> {
   const userId = userIdOverride || await getUserId();
    if (!userId) {
-    console.log("No user ID found, returning initial user profile.");
-    return { ...initialUser, email: ''};
+    console.log("No user ID found, cannot fetch profile.");
+    return null;
   }
 
   const profileDoc = doc(db, 'users', userId);
@@ -76,13 +76,14 @@ export async function getProfile(userIdOverride?: string): Promise<Profile> {
     if (profileSnapshot.exists()) {
       return profileSnapshot.data() as Profile;
     } else {
-        console.warn(`Profile not found for user ${userId}. This should not happen if registration is correct.`);
-        return { ...initialUser, email: 'user@example.com' };
+        // This is an expected case for a new user, so we return null.
+        console.log(`Profile not found for user ${userId}. Returning null.`);
+        return null;
     }
   } catch(e) {
-     console.error("Failed to fetch profile, returning initial user.", e);
+     console.error("Failed to fetch profile, returning null.", e);
+     return null;
   }
-  return { ...initialUser, email: ''};
 }
 
 // Function to update the user profile.
