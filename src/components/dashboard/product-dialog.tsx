@@ -5,7 +5,7 @@ import { useEffect, useTransition, useActionState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
-import { Loader2, Sparkles } from 'lucide-react';
+import { Loader2, Sparkles, Image as ImageIcon } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -27,7 +27,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { handleGenerateDescription, handleProductSubmit } from '@/lib/actions';
+import { handleGenerateDescription, handleProductSubmit, handleGenerateImage } from '@/lib/actions';
 import type { Product } from '@/lib/types';
 
 const productFormSchema = z.object({
@@ -36,7 +36,7 @@ const productFormSchema = z.object({
     message: 'Product name must be at least 2 characters.',
   }),
   affiliateLink: z.string().url({ message: 'Please enter a valid URL.' }),
-  imageUrl: z.string().url({ message: 'Please enter a valid image URL.' }),
+  imageUrl: z.string().url({ message: 'Please enter a valid image URL.' }).or(z.string().startsWith('data:image/')),
   context: z.string().optional(), // Context is for AI, not part of product data
   description: z.string().min(20, {
     message: 'Description must be at least 20 characters.',
@@ -51,9 +51,15 @@ interface ProductDialogProps {
   onOpenChange: (open: boolean) => void;
 }
 
-const aiInitialState = {
+const aiDescInitialState = {
   success: false,
   description: null,
+  message: '',
+};
+
+const aiImageInitialState = {
+  success: false,
+  imageUrl: null,
   message: '',
 };
 
@@ -63,30 +69,30 @@ const submitInitialState = {
     product: undefined,
 }
 
-function AISubmitButton({ form }: { form: any }) {
-  const [isAIPending, startAITransition] = useTransition();
-  const [aiState, aiFormAction] = useActionState(handleGenerateDescription, aiInitialState);
+function AIDescriptionButton({ form }: { form: any }) {
+  const [isPending, startTransition] = useTransition();
+  const [state, formAction] = useActionState(handleGenerateDescription, aiDescInitialState);
   const { toast } = useToast();
   
   useEffect(() => {
-    if (aiState.message === '') return;
-    if (aiState.success && aiState.description) {
-      form.setValue('description', aiState.description, { shouldValidate: true });
+    if (state.message === '') return;
+    if (state.success && state.description) {
+      form.setValue('description', state.description, { shouldValidate: true });
       toast({
         title: 'Success!',
-        description: aiState.message,
+        description: state.message,
       });
-    } else if (!aiState.success && aiState.message) {
+    } else if (!state.success && state.message) {
       toast({
         variant: 'destructive',
         title: 'Error',
-        description: aiState.message,
+        description: state.message,
       });
     }
-  }, [aiState, form, toast]);
+  }, [state, form, toast]);
 
   const onGenerate = () => {
-    startAITransition(() => {
+    startTransition(() => {
       const formData = new FormData();
       formData.append('title', form.getValues('name'));
       formData.append('context', form.getValues('context'));
@@ -95,8 +101,8 @@ function AISubmitButton({ form }: { form: any }) {
   }
 
   return (
-    <Button type="button" size="sm" variant="outline" disabled={isAIPending} onClick={onGenerate}>
-      {isAIPending ? (
+    <Button type="button" size="sm" variant="outline" disabled={isPending} onClick={onGenerate}>
+      {isPending ? (
         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
       ) : (
         <Sparkles className="mr-2 h-4 w-4" />
@@ -105,6 +111,59 @@ function AISubmitButton({ form }: { form: any }) {
     </Button>
   );
 }
+
+function AIImageButton({ form }: { form: any }) {
+  const [isPending, startTransition] = useTransition();
+  const [state, formAction] = useActionState(handleGenerateImage, aiImageInitialState);
+  const { toast } = useToast();
+
+  useEffect(() => {
+    if (state.message === '') return;
+    if (state.success && state.imageUrl) {
+      form.setValue('imageUrl', state.imageUrl, { shouldValidate: true });
+      toast({
+        title: 'Image Generated!',
+        description: state.message,
+      });
+    } else if (!state.success && state.message) {
+      toast({
+        variant: 'destructive',
+        title: 'Error Generating Image',
+        description: state.message,
+      });
+    }
+  }, [state, form, toast]);
+
+  const onGenerate = () => {
+    const productName = form.getValues('name');
+    if (!productName) {
+      toast({
+        variant: 'destructive',
+        title: 'Product Name Required',
+        description: 'Please enter a product name before generating an image.',
+      });
+      return;
+    }
+
+    startTransition(() => {
+      const formData = new FormData();
+      formData.append('prompt', productName);
+      aiFormAction(formData);
+    });
+  }
+
+  return (
+    <Button type="button" variant="outline" size="icon" disabled={isPending} onClick={onGenerate} className="h-10 w-10 ml-2 shrink-0">
+       {isPending ? (
+        <Loader2 className="h-4 w-4 animate-spin" />
+      ) : (
+        <ImageIcon className="h-4 w-4" />
+      )}
+      <span className="sr-only">Generate Image</span>
+    </Button>
+  );
+}
+
 
 export function ProductDialog({ product, open, onOpenChange }: ProductDialogProps) {
   const { toast } = useToast();
@@ -180,8 +239,7 @@ export function ProductDialog({ product, open, onOpenChange }: ProductDialogProp
                 </FormItem>
               )}
             />
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <FormField
+             <FormField
                 control={form.control}
                 name="affiliateLink"
                 render={({ field }) => (
@@ -200,14 +258,16 @@ export function ProductDialog({ product, open, onOpenChange }: ProductDialogProp
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Image URL</FormLabel>
-                    <FormControl>
-                      <Input placeholder="https://image-url.com/image.png" {...field} />
-                    </FormControl>
+                    <div className="flex items-center">
+                      <FormControl>
+                        <Input placeholder="https://image-url.com/image.png" {...field} />
+                      </FormControl>
+                      <AIImageButton form={form} />
+                    </div>
                     <FormMessage />
                   </FormItem>
                 )}
               />
-            </div>
             
             <div className="space-y-2 rounded-lg border bg-background/10 p-4">
                <FormField
@@ -217,7 +277,7 @@ export function ProductDialog({ product, open, onOpenChange }: ProductDialogProp
                   <FormItem>
                     <div className="flex justify-between items-center mb-2">
                       <FormLabel>Description AI Context</FormLabel>
-                      <AISubmitButton form={form} />
+                      <AIDescriptionButton form={form} />
                     </div>
                      <p className="text-sm text-muted-foreground mb-2">Provide keywords or features to improve the description.</p>
                     <FormControl>

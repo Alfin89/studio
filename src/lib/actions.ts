@@ -2,6 +2,7 @@
 'use server';
 
 import { generateProductDescription } from '@/ai/flows/generate-product-description';
+import { generateProductImage } from '@/ai/flows/generate-product-image';
 import { addProduct, updateProduct, deleteProduct, trackProductClick, trackProductConversion } from '@/lib/db';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
@@ -41,6 +42,40 @@ export async function handleGenerateDescription(prevState: any, formData: FormDa
   }
 }
 
+const generateImageSchema = z.object({
+    prompt: z.string().min(1, { message: 'A prompt is required to generate an image.' }),
+});
+
+export async function handleGenerateImage(prevState: any, formData: FormData) {
+    const validatedFields = generateImageSchema.safeParse({
+        prompt: formData.get('prompt'),
+    });
+
+    if (!validatedFields.success) {
+        return {
+            success: false,
+            imageUrl: null,
+            message: validatedFields.error.flatten().fieldErrors.prompt?.[0] || 'Invalid input.',
+        };
+    }
+
+    try {
+        const result = await generateProductImage(validatedFields.data);
+        return {
+            success: true,
+            imageUrl: result.imageUrl,
+            message: 'Image generated successfully.',
+        };
+    } catch (error: any) {
+        console.error("Image generation error:", error);
+        return {
+            success: false,
+            imageUrl: null,
+            message: error.message || 'An unexpected error occurred during image generation.',
+        };
+    }
+}
+
 
 const productFormSchema = z.object({
   id: z.string().optional(),
@@ -48,7 +83,7 @@ const productFormSchema = z.object({
     message: 'Product name must be at least 2 characters.',
   }),
   affiliateLink: z.string().url({ message: 'Please enter a valid URL.' }),
-  imageUrl: z.string().url({ message: 'Please enter a valid image URL.' }),
+  imageUrl: z.string().url({ message: 'Please enter a valid image URL.' }).or(z.string().startsWith('data:image/')),
   description: z.string().min(20, {
     message: 'Description must be at least 20 characters.',
   }),
