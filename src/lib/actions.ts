@@ -6,8 +6,8 @@ import { generateProductImage } from '@/ai/flows/generate-product-image';
 import { addProduct, updateProduct, deleteProduct, trackProductClick, trackProductConversion, reorderProducts, updateProfile as dbUpdateProfile, getUserId } from '@/lib/db';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
-import { setDoc, doc } from 'firebase/firestore';
-import { db } from './firebase';
+import { getAdminApp } from './firebase-admin';
+import { getFirestore } from 'firebase-admin/firestore';
 import type { Profile } from './types';
 
 
@@ -242,9 +242,12 @@ export async function createProfileForNewUser(prevState: any, formData: FormData
     }
 
     const { userId, email } = validatedFields.data;
-    const profileRef = doc(db, 'users', userId);
-
+    
     try {
+        const adminApp = getAdminApp();
+        const adminDb = getFirestore(adminApp);
+        const profileRef = adminDb.collection('users').doc(userId);
+
         const newProfile: Profile = {
             name: 'Your Name Here',
             email: email,
@@ -256,10 +259,10 @@ export async function createProfileForNewUser(prevState: any, formData: FormData
                 youtube: '',
             },
         };
-        await setDoc(profileRef, newProfile);
+        await profileRef.set(newProfile);
         return { success: true, message: "Profile created successfully." };
     } catch (error) {
-        console.error("Error creating user profile:", error);
+        console.error("Error creating user profile with Admin SDK:", error);
         return { success: false, message: "Failed to create user profile in database." };
     }
 }
