@@ -25,12 +25,11 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { createUserWithEmailAndPassword } from '@/lib/auth';
+import { createUserWithEmailAndPassword, db } from '@/lib/firebase';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { AlertCircle } from 'lucide-react';
 import { ArsenalLogo } from '@/components/icons';
 import { doc, setDoc } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
 import type { Profile } from '@/lib/types';
 
 
@@ -94,7 +93,12 @@ export default function RegisterPage() {
       } else if (error.code === 'auth/weak-password') {
         errorMessage = 'The password is too weak. Please use a stronger password.';
       } else if (error.message) {
-        errorMessage = error.message;
+        // Handle the Firestore settings error specifically
+        if (error.message.includes("settings")) {
+             errorMessage = "There was a problem initializing the database. Please try again.";
+        } else {
+            errorMessage = error.message;
+        }
       }
       setError(errorMessage);
     } finally {

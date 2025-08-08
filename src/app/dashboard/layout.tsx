@@ -39,7 +39,7 @@ import { Profile } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { logout } from '@/lib/auth-client';
 import { useRouter } from 'next/navigation';
-import { auth } from '@/lib/auth';
+import { auth } from '@/lib/firebase';
 
 export default function DashboardLayout({
   children,

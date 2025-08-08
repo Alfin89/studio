@@ -6,7 +6,7 @@ import {
   signOut,
   type User,
 } from 'firebase/auth';
-import { auth } from './auth';
+import { auth } from './firebase';
 
 export function onAuthStateChanged(callback: (user: User | null) => void) {
   return onFirebaseAuthStateChanged(auth, callback);
