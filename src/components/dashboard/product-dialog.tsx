@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -28,18 +29,17 @@ import {
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { handleGenerateDescription } from '@/lib/actions';
+import { handleGenerateDescription, handleProductSubmit } from '@/lib/actions';
 import type { Product } from '@/lib/types';
 
 const productFormSchema = z.object({
+  id: z.string().optional(),
   name: z.string().min(2, {
     message: 'Product name must be at least 2 characters.',
   }),
   affiliateLink: z.string().url({ message: 'Please enter a valid URL.' }),
   imageUrl: z.string().url({ message: 'Please enter a valid image URL.' }),
-  context: z.string().min(10, {
-    message: 'Please provide some context (at least 10 characters).',
-  }),
+  context: z.string().optional(), // Context is for AI, not part of product data
   description: z.string().min(20, {
     message: 'Description must be at least 20 characters.',
   }),
@@ -52,11 +52,26 @@ interface ProductDialogProps {
   children: React.ReactNode;
 }
 
-const initialState = {
+const aiInitialState = {
   success: false,
   description: null,
   message: '',
 };
+
+const submitInitialState = {
+    success: false,
+    message: '',
+}
+
+function SubmitButton({isEditing}: {isEditing: boolean}) {
+  const { pending } = useFormStatus();
+  return (
+    <Button type="submit" disabled={pending}>
+       {pending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+       {isEditing ? 'Save Changes' : 'Add Product'}
+    </Button>
+  )
+}
 
 function AISubmitButton() {
   const { pending } = useFormStatus();
@@ -75,11 +90,14 @@ function AISubmitButton() {
 export function ProductDialog({ product, children }: ProductDialogProps) {
   const [open, setOpen] = useState(false);
   const { toast } = useToast();
-  const [state, formAction] = useFormState(handleGenerateDescription, initialState);
+  
+  const [aiState, aiFormAction] = useFormState(handleGenerateDescription, aiInitialState);
+  const [submitState, submitFormAction] = useFormState(handleProductSubmit, submitInitialState);
 
   const form = useForm<ProductFormValues>({
     resolver: zodResolver(productFormSchema),
     defaultValues: {
+      id: product?.id || '',
       name: product?.name || '',
       affiliateLink: product?.affiliateLink || '',
       imageUrl: product?.imageUrl || '',
@@ -87,32 +105,41 @@ export function ProductDialog({ product, children }: ProductDialogProps) {
       description: product?.description || '',
     },
   });
-
+  
+  // Effect for AI description generation
   useEffect(() => {
-    if (state.success && state.description) {
-      form.setValue('description', state.description);
+    if (aiState.success && aiState.description) {
+      form.setValue('description', aiState.description);
       toast({
         title: 'Success!',
-        description: state.message,
+        description: aiState.message,
       });
-    } else if (!state.success && state.message) {
+    } else if (!aiState.success && aiState.message) {
       toast({
         variant: 'destructive',
         title: 'Error',
-        description: state.message,
+        description: aiState.message,
       });
     }
-  }, [state, form, toast]);
-  
-  function onSubmit(data: ProductFormValues) {
-    console.log(data); // In a real app, you'd save this data
-    toast({
-      title: product ? 'Product Updated!' : 'Product Added!',
-      description: 'Your product has been saved successfully.',
-    });
-    setOpen(false);
-    form.reset();
-  }
+  }, [aiState, form, toast]);
+
+  // Effect for form submission (add/edit product)
+   useEffect(() => {
+    if (submitState.success) {
+      toast({
+        title: product ? 'Product Updated!' : 'Product Added!',
+        description: submitState.message,
+      });
+      setOpen(false);
+      form.reset();
+    } else if (!submitState.success && submitState.message) {
+       toast({
+        variant: 'destructive',
+        title: 'Error',
+        description: submitState.message,
+      });
+    }
+  }, [submitState, product, toast, form]);
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -125,7 +152,10 @@ export function ProductDialog({ product, children }: ProductDialogProps) {
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+          {/* Main form for Adding/Editing a product */}
+          <form action={submitFormAction} className="space-y-4">
+             <input type="hidden" name="id" value={form.watch('id')} />
+
             <FormField
               control={form.control}
               name="name"
@@ -168,7 +198,8 @@ export function ProductDialog({ product, children }: ProductDialogProps) {
               />
             </div>
             
-            <form action={formAction} className="space-y-2 rounded-lg border bg-muted/50 p-4">
+            {/* Nested form for AI generation */}
+            <form action={aiFormAction} className="space-y-2 rounded-lg border bg-muted/50 p-4">
                <input type="hidden" name="title" value={form.watch('name')} />
                <FormField
                 control={form.control}
@@ -206,7 +237,7 @@ export function ProductDialog({ product, children }: ProductDialogProps) {
               )}
             />
             <DialogFooter>
-              <Button type="submit">Save changes</Button>
+              <SubmitButton isEditing={!!product} />
             </DialogFooter>
           </form>
         </Form>
@@ -214,3 +245,4 @@ export function ProductDialog({ product, children }: ProductDialogProps) {
     </Dialog>
   );
 }
+

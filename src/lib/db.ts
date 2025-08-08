@@ -1,43 +1,52 @@
 
 'use server';
 
-import { collection, getDocs, doc, getDoc, setDoc, runTransaction } from 'firebase/firestore';
+import { collection, getDocs, doc, getDoc, setDoc, runTransaction, addDoc } from 'firebase/firestore';
 import { db } from './firebase';
 import { initialProducts, initialUser } from './data';
 import type { Product, Profile } from './types';
 
 // Helper function to seed initial data if the database is empty.
 async function seedInitialData() {
-  await runTransaction(db, async (transaction) => {
-    const productsRef = collection(db, 'products');
-    // All reads must come before writes in a transaction.
-    const productsQuery = await getDocs(productsRef);
-    const profileRef = doc(db, 'profile', 'main');
-    const profileSnap = await transaction.get(profileRef);
-
-    // Now, perform writes based on the reads.
-    if (productsQuery.empty) {
-      console.log('No products found, seeding initial products...');
-      initialProducts.forEach(product => {
-        const newDocRef = doc(productsRef);
-        transaction.set(newDocRef, product);
-      });
-    }
-
-    if (!profileSnap.exists()) {
-      console.log('No profile found, seeding initial profile...');
-      transaction.set(profileRef, initialUser);
-    }
-  });
+  try {
+    await runTransaction(db, async (transaction) => {
+      const productsRef = collection(db, 'products');
+      // All reads must come before writes in a transaction.
+      const productsQuery = await getDocs(productsRef);
+      const profileRef = doc(db, 'profile', 'main');
+      const profileSnap = await transaction.get(profileRef);
+  
+      // Now, perform writes based on the reads.
+      if (productsQuery.empty) {
+        console.log('No products found, seeding initial products...');
+        initialProducts.forEach(product => {
+          const newDocRef = doc(productsRef);
+          transaction.set(newDocRef, product);
+        });
+      }
+  
+      if (!profileSnap.exists()) {
+        console.log('No profile found, seeding initial profile...');
+        transaction.set(profileRef, initialUser);
+      }
+    });
+  } catch (e) {
+    console.log("Failed to seed data, Firestore may not be enabled yet.", e);
+  }
 }
 
 // Function to get all products and seed data if necessary.
 export async function getProducts(): Promise<Product[]> {
   await seedInitialData(); 
   const productsCol = collection(db, 'products');
-  const productSnapshot = await getDocs(productsCol);
-  const productList = productSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Product));
-  return productList;
+  try {
+    const productSnapshot = await getDocs(productsCol);
+    const productList = productSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Product));
+    return productList;
+  } catch(e) {
+    console.error("Failed to fetch products, returning empty array.", e);
+    return [];
+  }
 }
 
 // Function to get the user profile and seed data if necessary.
@@ -45,7 +54,10 @@ export async function getProfile(): Promise<Profile> {
   await seedInitialData();
   const profileDoc = doc(db, 'profile', 'main');
   const profileSnapshot = await getDoc(profileDoc);
-  return profileSnapshot.data() as Profile;
+  if (profileSnapshot.exists()) {
+    return profileSnapshot.data() as Profile;
+  }
+  return initialUser;
 }
 
 // Function to update the user profile.
@@ -64,8 +76,10 @@ export async function updateProfile(profile: Profile): Promise<{ success: boolea
 export async function addProduct(product: Omit<Product, 'id' | 'clicks' | 'conversions'>): Promise<{ success: boolean; message: string }> {
   try {
     const productsRef = collection(db, 'products');
-    await addDoc(productsRef, {
+    const newDocRef = doc(productsRef); // Create a new doc with a generated id
+    await setDoc(newDocRef, {
       ...product,
+      id: newDocRef.id,
       clicks: 0,
       conversions: 0,
     });
