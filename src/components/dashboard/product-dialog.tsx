@@ -30,6 +30,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { handleGenerateDescription, handleProductSubmit, handleGenerateImage } from '@/lib/actions';
 import type { Product } from '@/lib/types';
+import { getUserIdFromCookie } from '@/lib/auth-server';
 
 const productFormSchema = z.object({
   id: z.string().optional(),
@@ -39,9 +40,14 @@ const productFormSchema = z.object({
   affiliateLink: z.string().url({ message: 'Please enter a valid URL.' }),
   imageUrl: z.string().url({ message: 'Please enter a valid image URL.' }).or(z.string().startsWith('data:image/')),
   context: z.string().optional(), // Context is for AI, not part of product data
-  description: z.string().min(20, {
-    message: 'Description must be at least 20 characters.',
-  }),
+  description: z
+    .string()
+    .min(20, {
+      message: 'Description must be at least 20 characters.',
+    })
+    .max(100, {
+      message: 'Description must not be longer than 100 characters.',
+    }),
 });
 
 type ProductFormValues = z.infer<typeof productFormSchema>;
@@ -50,6 +56,7 @@ interface ProductDialogProps {
   product?: Product;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  onProductUpdate: () => void;
 }
 
 const aiDescInitialState = {
@@ -166,7 +173,7 @@ function AIImageButton({ form }: { form: any }) {
 }
 
 
-export function ProductDialog({ product, open, onOpenChange }: ProductDialogProps) {
+export function ProductDialog({ product, open, onOpenChange, onProductUpdate }: ProductDialogProps) {
   const { toast } = useToast();
   const [submitState, submitFormAction, isSubmitPending] = useActionState(handleProductSubmit, submitInitialState);
 
@@ -192,6 +199,7 @@ export function ProductDialog({ product, open, onOpenChange }: ProductDialogProp
         title: product ? 'Product Updated!' : 'Product Added!',
         description: submitState.message,
       });
+      onProductUpdate();
       onOpenChange(false);
     } else {
        toast({
