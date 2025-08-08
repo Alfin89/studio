@@ -7,7 +7,9 @@ import { initialProducts, initialUser } from './data';
 import type { Product, Profile } from './types';
 import { headers } from 'next/headers';
 
-async function getUserId(): Promise<string | null> {
+export async function getUserId(userIdOverride?: string): Promise<string | null> {
+    if (userIdOverride) return userIdOverride;
+
     const authorization = headers().get('Authorization');
     if (authorization?.startsWith('Bearer ')) {
         const idToken = authorization.split('Bearer ')[1];
@@ -29,7 +31,7 @@ async function getUserId(): Promise<string | null> {
 
 // Function to get all products for the current user.
 export async function getProducts(userIdOverride?: string): Promise<Product[]> {
-  const userId = userIdOverride || await getUserId();
+  const userId = await getUserId(userIdOverride);
   if (!userId) {
     console.log("No user ID found, cannot fetch products.");
     return [];
@@ -64,7 +66,7 @@ export async function getProducts(userIdOverride?: string): Promise<Product[]> {
 
 // Function to get the user profile for the current user.
 export async function getProfile(userIdOverride?: string): Promise<Profile | null> {
-  const userId = userIdOverride || await getUserId();
+  const userId = await getUserId(userIdOverride);
    if (!userId) {
     console.log("No user ID found, cannot fetch profile.");
     return null;
@@ -87,8 +89,8 @@ export async function getProfile(userIdOverride?: string): Promise<Profile | nul
 }
 
 // Function to update the user profile.
-export async function updateProfile(profile: Omit<Profile, 'email'>): Promise<{ success: boolean; message: string }> {
-  const userId = await getUserId();
+export async function updateProfile(profile: Omit<Profile, 'email'>, userIdOverride?: string): Promise<{ success: boolean; message: string }> {
+  const userId = await getUserId(userIdOverride);
   if (!userId) return { success: false, message: 'Authentication required.' };
 
   try {
