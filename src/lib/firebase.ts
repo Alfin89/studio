@@ -16,12 +16,12 @@ const firebaseConfig = {
   "messagingSenderId": "341366677819"
 };
 
-// Robust Firebase initialization
+// Robust Firebase initialization to prevent re-initialization
 let app: FirebaseApp;
-if (!getApps().length) {
-    app = initializeApp(firebaseConfig);
+if (getApps().length === 0) {
+  app = initializeApp(firebaseConfig);
 } else {
-    app = getApp();
+  app = getApp();
 }
 
 const db = getFirestore(app);
