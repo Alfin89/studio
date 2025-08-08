@@ -3,7 +3,7 @@
 
 import React, { useEffect, useState, useActionState, useRef, useCallback } from 'react';
 import Image from 'next/image';
-import { GripVertical, MoreHorizontal } from 'lucide-react';
+import { GripVertical, MoreHorizontal, Copy } from 'lucide-react';
 import { DndProvider, useDrag, useDrop } from 'react-dnd';
 import { HTML5Backend } from 'react-dnd-html5-backend';
 import type { Identifier } from 'dnd-core';
@@ -123,6 +123,7 @@ interface DraggableRowProps {
 }
 
 function DraggableRow({ product, index, moveRow, onEdit, onDelete, onDropRow }: DraggableRowProps) {
+    const { toast } = useToast();
     const ref = useRef<HTMLTableRowElement>(null);
     const [{ handlerId }, drop] = useDrop<
       { index: number; id: string; type: string; },
@@ -177,6 +178,13 @@ function DraggableRow({ product, index, moveRow, onEdit, onDelete, onDropRow }: 
   
     const opacity = isDragging ? 0 : 1;
     preview(drop(ref));
+    
+    const copyToClipboard = () => {
+      navigator.clipboard.writeText(product.affiliateLink);
+      toast({
+        title: "Link copied to clipboard!",
+      });
+    };
   
     return (
       <TableRow ref={ref} style={{ opacity }} data-handler-id={handlerId} className={cn(isDragging && "bg-muted")}>
@@ -202,6 +210,12 @@ function DraggableRow({ product, index, moveRow, onEdit, onDelete, onDropRow }: 
         <TableCell className="hidden md:table-cell">
           {product.conversions.toString()}
         </TableCell>
+         <TableCell className="hidden lg:table-cell">
+          <Button variant="outline" size="sm" onClick={copyToClipboard}>
+            <Copy className="mr-2 h-4 w-4" />
+            Copy Link
+          </Button>
+        </TableCell>
         <TableCell>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -214,6 +228,9 @@ function DraggableRow({ product, index, moveRow, onEdit, onDelete, onDropRow }: 
               <DropdownMenuLabel>Actions</DropdownMenuLabel>
               <DropdownMenuItem onClick={() => onEdit(product)}>
                 Edit
+              </DropdownMenuItem>
+               <DropdownMenuItem className="lg:hidden" onClick={copyToClipboard}>
+                Copy Link
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem
@@ -334,6 +351,7 @@ export function ProductsClient() {
                   <TableHead>Name</TableHead>
                   <TableHead className="hidden md:table-cell">Clicks</TableHead>
                   <TableHead className="hidden md:table-cell">Conversions</TableHead>
+                  <TableHead className="hidden lg:table-cell">Link</TableHead>
                   <TableHead><span className="sr-only">Actions</span></TableHead>
                 </TableRow>
               </TableHeader>
@@ -345,6 +363,7 @@ export function ProductsClient() {
                     <TableCell><Skeleton className="h-5 w-48" /></TableCell>
                     <TableCell className="hidden md:table-cell"><Skeleton className="h-5 w-16" /></TableCell>
                     <TableCell className="hidden md:table-cell"><Skeleton className="h-5 w-16" /></TableCell>
+                    <TableCell className="hidden lg:table-cell"><Skeleton className="h-8 w-24" /></TableCell>
                     <TableCell><Skeleton className="h-8 w-8 rounded-full" /></TableCell>
                   </TableRow>
                 ))}
@@ -381,6 +400,7 @@ export function ProductsClient() {
                     <TableHead>Name</TableHead>
                     <TableHead className="hidden md:table-cell">Clicks</TableHead>
                     <TableHead className="hidden md:table-cell">Conversions</TableHead>
+                    <TableHead className="hidden lg:table-cell">Link</TableHead>
                     <TableHead>
                     <span className="sr-only">Actions</span>
                     </TableHead>
@@ -413,6 +433,7 @@ export function ProductsClient() {
         product={selectedProduct}
         open={dialogOpen}
         onOpenChange={handleDialogChange}
+        onProductUpdate={() => fetchProducts(HARDCODED_USER_ID)}
       />
       {productToDelete && (
         <DeleteConfirmationDialog
