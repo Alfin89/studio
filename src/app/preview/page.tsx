@@ -1,13 +1,24 @@
-import Image from 'next/image';
+'use client';
+
+import { useState } from 'react';
 import Link from 'next/link';
 import { mockProducts, mockUser } from '@/lib/data';
 import { ProductCard } from '@/components/preview/product-card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { ThemeProvider } from '@/components/theme-provider';
 import { Button } from '@/components/ui/button';
-import { Instagram, Twitter, Youtube } from 'lucide-react';
+import { Input } from '@/components/ui/input';
+import { Instagram, Search, Twitter, Youtube } from 'lucide-react';
 
 export default function PreviewPage() {
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const filteredProducts = mockProducts.filter(
+    (product) =>
+      product.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      product.description.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
   return (
     <ThemeProvider
       attribute="class"
@@ -28,7 +39,7 @@ export default function PreviewPage() {
             <p className="mt-2 max-w-xl mx-auto text-lg text-muted-foreground">
               {mockUser.bio}
             </p>
-             <div className="mt-6 flex justify-center gap-4">
+            <div className="mt-6 flex justify-center gap-4">
               {mockUser.socials.twitter && (
                 <Button asChild variant="ghost" size="icon">
                   <Link href={mockUser.socials.twitter} target="_blank">
@@ -56,11 +67,31 @@ export default function PreviewPage() {
             </div>
           </header>
 
+          <div className="mb-12 max-w-lg mx-auto">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+              <Input
+                type="search"
+                placeholder="Search for a product..."
+                className="pl-10 h-12 text-base"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
+            </div>
+          </div>
+
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {mockProducts.map((product) => (
+            {filteredProducts.map((product) => (
               <ProductCard key={product.id} product={product} />
             ))}
           </div>
+
+          {filteredProducts.length === 0 && (
+            <div className="text-center py-16 text-muted-foreground">
+              <h2 className="text-2xl font-semibold">No products found</h2>
+              <p className="mt-2">Try adjusting your search query.</p>
+            </div>
+          )}
         </main>
         <footer className="text-center py-8 text-muted-foreground">
           <p>Powered by Affiliate Arsenal</p>
