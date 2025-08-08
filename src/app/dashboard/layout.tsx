@@ -33,7 +33,6 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { usePathname } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
-import { ThemeSwitcher } from '@/components/theme-switcher';
 import { getProfile } from '@/lib/db';
 import { Profile } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -173,7 +172,6 @@ export default function DashboardLayout({
                 </CardContent>
               </Card>
             </div>
-            <ThemeSwitcher />
             <Link href="/dashboard/settings">
               <Button variant="outline" size="icon">
                 <Settings className="h-5 w-5" />

@@ -6,7 +6,6 @@ import Link from 'next/link';
 import { getProducts, getProfile } from '@/lib/db';
 import { ProductCard } from '@/components/preview/product-card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { ThemeProvider } from '@/components/theme-provider';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Instagram, Search, Twitter, Youtube } from 'lucide-react';
@@ -158,13 +157,6 @@ function CardSkeleton() {
 
 export default function PreviewPage() {
     return (
-        <ThemeProvider
-          attribute="class"
-          defaultTheme="green"
-          enableSystem={false}
-          disableTransitionOnChange
-        >
         <PreviewPageContent />
-      </ThemeProvider>
     )
 }

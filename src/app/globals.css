@@ -34,28 +34,6 @@ body {
     --chart-5: 120 20% 85%;
     --radius: 0.5rem;
   }
-
-  .dark {
-    --background: 120 10% 8%;
-    --foreground: 120 20% 94%;
-    --card: 120 10% 12%;
-    --card-foreground: 120 20% 94%;
-    --popover: 120 10% 8%;
-    --popover-foreground: 120 20% 94%;
-    --primary: 120 61% 64%;
-    --primary-foreground: 120 20% 96%;
-    --secondary: 120 10% 15%;
-    --secondary-foreground: 120 20% 94%;
-    --muted: 120 10% 15%;
-    --muted-foreground: 120 20% 60%;
-    --accent: 120 10% 15%;
-    --accent-foreground: 120 20% 94%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 120 10% 18%;
-    --input: 120 10% 18%;
-    --ring: 120 61% 64%;
-  }
 }
 
 @layer base {
