@@ -3,10 +3,9 @@
 
 import { generateProductDescription } from '@/ai/flows/generate-product-description';
 import { generateProductImage } from '@/ai/flows/generate-product-image';
-import { addProduct, updateProduct, deleteProduct, trackProductClick, trackProductConversion, reorderProducts, getProfile, updateProfile as dbUpdateProfile } from '@/lib/db';
+import { addProduct, updateProduct, deleteProduct, trackProductClick, trackProductConversion, reorderProducts, updateProfile as dbUpdateProfile } from '@/lib/db';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
-import { auth } from './auth';
 import { setDoc, doc } from 'firebase/firestore';
 import { db } from './firebase';
 import { initialUser } from './data';
@@ -223,6 +222,7 @@ export async function handleTrackConversion(prevState: any, formData: FormData) 
   }
 }
 
+
 const createProfileSchema = z.object({
     userId: z.string().min(1, { message: "User ID is required." }),
     email: z.string().email({ message: "A valid email is required." }),
@@ -235,16 +235,17 @@ export async function createProfileForNewUser(prevState: any, formData: FormData
     });
 
     if (!validatedFields.success) {
-        return { success: false, message: "Invalid user data provided." };
+        const firstError = Object.values(validatedFields.error.flatten().fieldErrors)[0]?.[0];
+        return { success: false, message: firstError || "Invalid user data provided." };
     }
 
     const { userId, email } = validatedFields.data;
-    const profileRef = doc(db, 'users', userId, 'profile');
+    const profileRef = doc(db, 'users', userId);
 
     try {
         await setDoc(profileRef, {
             ...initialUser,
-            email: email, // Set user's email
+            email: email,
         });
         return { success: true, message: "Profile created successfully." };
     } catch (error) {
@@ -253,12 +254,34 @@ export async function createProfileForNewUser(prevState: any, formData: FormData
     }
 }
 
-export async function handleUpdateProfile(profile: Omit<Profile, 'email'>) {
-    const result = await dbUpdateProfile(profile);
+
+const updateProfileSchema = z.object({
+  name: z.string().min(2, { message: 'Name must be at least 2 characters.' }),
+  bio: z.string().max(160, { message: 'Bio must not be longer than 160 characters.' }),
+  avatarUrl: z.string().url({ message: 'Please enter a valid URL.' }),
+  socials: z.object({
+    twitter: z.string().url().optional().or(z.literal('')),
+    instagram: z.string().url().optional().or(z.literal('')),
+    youtube: z.string().url().optional().or(z.literal('')),
+  }),
+});
+
+
+export async function handleUpdateProfile(profileData: Omit<Profile, 'email'>) {
+    const validatedFields = updateProfileSchema.safeParse(profileData);
+
+    if (!validatedFields.success) {
+        const firstError = Object.values(validatedFields.error.flatten().fieldErrors)[0]?.[0];
+        return { success: false, message: firstError || "Invalid profile data." };
+    }
+    
+    const result = await dbUpdateProfile(validatedFields.data);
+    
     if (result.success) {
         revalidatePath('/dashboard/settings');
         revalidatePath('/dashboard');
-        revalidatePath('/preview/[userId]', 'page');
+        revalidatePath('/preview', 'page');
     }
+
     return result;
 }

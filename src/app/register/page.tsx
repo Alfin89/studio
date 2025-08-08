@@ -62,8 +62,8 @@ export default function RegisterPage() {
   useEffect(() => {
     if (profileState.success) {
       router.push('/auth?redirectTo=/dashboard');
-    } else if (profileState.message) {
-      // Set error from the server action result
+    } else if (profileState.message && !isPendingProfile) {
+      // Set error from the server action result only if it's not pending
       setError(profileState.message);
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps

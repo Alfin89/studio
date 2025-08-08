@@ -2,7 +2,6 @@
 'use server';
 
 import { collection, getDocs, doc, getDoc, setDoc, runTransaction, deleteDoc, updateDoc, increment, addDoc, writeBatch, query, orderBy } from 'firebase/firestore';
-import { auth } from './auth';
 import { db } from './firebase';
 import { initialProducts, initialUser } from './data';
 import type { Product, Profile } from './types';
@@ -24,10 +23,6 @@ async function getUserId(): Promise<string | null> {
             return null;
         }
     }
-    // Fallback for non-server-action calls, though server actions are preferred
-    if (auth.currentUser) {
-        return auth.currentUser.uid;
-    }
     return null;
 }
 
@@ -44,6 +39,22 @@ export async function getProducts(userIdOverride?: string): Promise<Product[]> {
     const q = query(productsCol, orderBy("order"));
     const productSnapshot = await getDocs(q);
     const productList = productSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Product));
+    
+    // Fallback to initialize products if the collection is empty for a user
+    if (productList.length === 0) {
+      console.log(`No products found for user ${userId}, initializing with default products.`);
+      const batch = writeBatch(db);
+      const initialProductsWithOrder = initialProducts.map((p, index) => ({...p, order: index}));
+      initialProductsWithOrder.forEach(product => {
+        const newProductRef = doc(productsCol);
+        batch.set(newProductRef, product);
+      });
+      await batch.commit();
+      // Refetch after initialization
+      const newSnapshot = await getDocs(q);
+      return newSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Product));
+    }
+
     return productList;
   } catch(e) {
     console.error("Failed to fetch products, returning empty array.", e);
@@ -59,15 +70,13 @@ export async function getProfile(userIdOverride?: string): Promise<Profile> {
     return { ...initialUser, email: ''};
   }
 
-  const profileDoc = doc(db, 'users', userId, 'profile');
+  const profileDoc = doc(db, 'users', userId);
   try {
     const profileSnapshot = await getDoc(profileDoc);
     if (profileSnapshot.exists()) {
       return profileSnapshot.data() as Profile;
     } else {
-        // This case should ideally be handled by createProfileForNewUser
-        // but as a fallback, we return a default structure.
-        console.warn(`Profile not found for user ${userId}. Returning a default profile structure.`);
+        console.warn(`Profile not found for user ${userId}. This should not happen if registration is correct.`);
         return { ...initialUser, email: 'user@example.com' };
     }
   } catch(e) {
@@ -82,7 +91,7 @@ export async function updateProfile(profile: Omit<Profile, 'email'>): Promise<{ 
   if (!userId) return { success: false, message: 'Authentication required.' };
 
   try {
-    const profileRef = doc(db, 'users', userId, 'profile');
+    const profileRef = doc(db, 'users', userId);
     await setDoc(profileRef, profile, { merge: true });
     return { success: true, message: 'Profile updated successfully.' };
   } catch (error) {
@@ -171,6 +180,7 @@ export async function deleteProduct(productId: string): Promise<{ success: boole
       const productsQuery = query(collection(db, 'users', userId, 'products'), orderBy('order'));
       const productsSnap = await getDocs(productsQuery);
       
+      const updates: Promise<void>[] = [];
       productsSnap.docs.forEach(docSnap => {
           if (docSnap.id !== productId) { 
             const p = docSnap.data();
