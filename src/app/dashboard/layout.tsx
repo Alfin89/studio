@@ -35,11 +35,11 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { usePathname } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
-import { getProfile, getUserId } from '@/lib/db';
+import { getProfile } from '@/lib/db';
 import { Profile } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
-import { logout } from '@/lib/auth-client';
-import { deleteCookie } from 'cookies-next';
+import { logout, onAuthStateChanged } from '@/lib/auth-client';
+import { deleteCookie, setCookie } from 'cookies-next';
 
 export default function DashboardLayout({
   children,
@@ -54,18 +54,20 @@ export default function DashboardLayout({
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    async function fetchData() {
-        const id = await getUserId();
-        if (!id) {
-          router.push('/login');
-          return;
-        }
-        setUserId(id);
-        getProfile(id)
+    const unsubscribe = onAuthStateChanged(async (user) => {
+      if (user) {
+        setUserId(user.uid);
+        const token = await user.getIdToken();
+        setCookie('idToken', token, { path: '/', maxAge: 60 * 60 * 24 });
+        getProfile(user.uid)
           .then(setProfile)
           .finally(() => setLoading(false));
-    }
-    fetchData();
+      } else {
+        router.push('/login');
+      }
+    });
+
+    return () => unsubscribe();
   }, [router]);
   
   const handleLogout = async () => {
@@ -77,12 +79,37 @@ export default function DashboardLayout({
   const shareLink = userId && typeof window !== 'undefined' ? `${window.location.origin}/preview/${userId}` : '';
 
   const copyToClipboard = () => {
+    if(!shareLink) return;
     navigator.clipboard.writeText(shareLink);
     toast({
       title: "Copied to clipboard!",
       description: "Your showcase link is ready to be shared.",
     });
   };
+
+  if (loading) {
+     return (
+      <div className="flex min-h-screen">
+        <div className="hidden lg:flex flex-col w-64 border-r bg-card p-4 gap-4">
+            <Skeleton className="h-10 w-full" />
+            <Skeleton className="h-8 w-full" />
+            <Skeleton className="h-8 w-full" />
+            <Skeleton className="h-8 w-full" />
+            <div className="mt-auto">
+              <Skeleton className="h-12 w-full" />
+            </div>
+        </div>
+        <div className="flex-1 flex flex-col">
+          <header className="h-16 border-b flex items-center px-6">
+             <Skeleton className="h-10 w-full max-w-lg" />
+          </header>
+          <main className="flex-1 p-6">
+             <Skeleton className="h-full w-full" />
+          </main>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <SidebarProvider>
