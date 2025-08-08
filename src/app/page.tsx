@@ -39,8 +39,11 @@ export default function Home() {
           </span>
         </Link>
         <div className="flex items-center gap-4">
+           <Button variant="ghost" asChild>
+              <Link href="/login">Login</Link>
+           </Button>
            <Button asChild>
-             <Link href="/dashboard">Go to Dashboard</Link>
+             <Link href="/register">Sign Up</Link>
            </Button>
         </div>
       </header>
@@ -56,8 +59,8 @@ export default function Home() {
           </p>
           <div className="mt-10">
             <Button size="lg" asChild>
-              <Link href="/preview/single_user">
-                View Your Showcase
+              <Link href="/register">
+                Get Started for Free
                 <ArrowRight className="ml-2 h-5 w-5" />
               </Link>
             </Button>

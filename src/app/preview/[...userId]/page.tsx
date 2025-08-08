@@ -13,9 +13,7 @@ import type { Product, Profile } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ArsenalLogo } from '@/components/icons';
 
-const USER_ID = 'single_user';
-
-function PreviewPageContent({ userId }: { userId?: string }) {
+function PreviewPageContent({ userId }: { userId: string }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [products, setProducts] = useState<Product[]>([]);
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -23,11 +21,14 @@ function PreviewPageContent({ userId }: { userId?: string }) {
 
   useEffect(() => {
     async function fetchData() {
-      // We always fetch for the hardcoded user ID now.
+      if (!userId) {
+        setLoading(false);
+        return;
+      }
       try {
         const [profileData, productsData] = await Promise.all([
-          getProfile(USER_ID),
-          getProducts(USER_ID)
+          getProfile(userId),
+          getProducts(userId)
         ]);
 
         if (!profileData) {
@@ -43,7 +44,7 @@ function PreviewPageContent({ userId }: { userId?: string }) {
       }
     }
     fetchData();
-  }, []);
+  }, [userId]);
   
 
   const filteredProducts = products.filter(
@@ -78,7 +79,7 @@ function PreviewPageContent({ userId }: { userId?: string }) {
             <ArsenalLogo className="w-16 h-16 text-muted-foreground mb-4" />
             <h1 className="text-2xl font-bold text-foreground mb-2">Showcase Not Found</h1>
             <p className="text-muted-foreground mb-6">
-                Sorry, we couldn&apos;t find a showcase page.
+                Sorry, we couldn&apos;t find a showcase page for this user.
             </p>
             <Button asChild>
                 <Link href="/">Back to Home</Link>
@@ -147,7 +148,7 @@ function PreviewPageContent({ userId }: { userId?: string }) {
             <ProductCard 
               key={product.id} 
               product={product} 
-              userId={USER_ID}
+              userId={userId}
             />
           ))}
         </div>
@@ -180,8 +181,23 @@ function CardSkeleton() {
 }
 
 export default function PreviewPage({ params }: { params: { userId: string[] } }) {
-    // We ignore the userId from params and use the hardcoded one.
+    const userId = params.userId?.[0];
+
+    if (!userId) {
+        return (
+             <div className="flex flex-col min-h-screen items-center justify-center text-center p-4">
+                <ArsenalLogo className="w-16 h-16 text-muted-foreground mb-4" />
+                <h1 className="text-2xl font-bold text-foreground mb-2">Invalid Page</h1>
+                <p className="text-muted-foreground mb-6">
+                    No user ID was provided.
+                </p>
+                <Button asChild>
+                    <Link href="/">Back to Home</Link>
+                </Button>
+            </div>
+        )
+    }
     return (
-        <PreviewPageContent userId={USER_ID} />
+        <PreviewPageContent userId={userId} />
     )
 }

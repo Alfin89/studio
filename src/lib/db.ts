@@ -4,20 +4,41 @@
 import { collection, getDocs, doc, getDoc, setDoc, runTransaction, deleteDoc, updateDoc, increment, addDoc, writeBatch, query, orderBy } from 'firebase/firestore';
 import { db } from './firebase';
 import type { Product, Profile } from './types';
-import { initialUser } from './data';
-
-// Since auth is removed, we'll use a hardcoded user ID.
-const USER_ID = 'single_user';
+import { initialUser, initialProducts } from './data';
+import { auth } from './auth';
 
 export async function getUserId(userIdOverride?: string): Promise<string | null> {
-    // Returns the hardcoded user ID, ignoring any overrides.
-    return USER_ID;
+    if (userIdOverride) {
+      return userIdOverride;
+    }
+    
+    // This is a server-side check. In a real app, you'd get this from a server-side session.
+    // For this prototype, we'll rely on the client-side auth state.
+    // This function will primarily be useful on the client by calling `getAuth().currentUser`.
+    // A server-side implementation is more complex and beyond the current scope.
+    if (auth.currentUser) {
+        return auth.currentUser.uid;
+    }
+
+    // This is a bit of a hack for client components that become server components
+    // during SSR. We can't easily get the user, so we have to rely on an override
+    // or the client-side fetching it.
+    try {
+        const { getAuth } = await import('firebase/auth');
+        const clientAuth = getAuth();
+        if (clientAuth.currentUser) {
+            return clientAuth.currentUser.uid;
+        }
+    } catch(e) {
+        // This will fail on the server, which is expected.
+    }
+
+    return null;
 }
 
 
-// Function to get all products for the single user.
-export async function getProducts(userIdOverride?: string): Promise<Product[]> {
-  const userId = await getUserId(userIdOverride);
+// Function to get all products for a user.
+export async function getProducts(userId: string): Promise<Product[]> {
   if (!userId) {
     return [];
   }
@@ -27,20 +48,7 @@ export async function getProducts(userIdOverride?: string): Promise<Product[]> {
     const productSnapshot = await getDocs(q);
     const productList = productSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Product));
     
-    if (productList.length === 0) {
-      const exampleProduct: Omit<Product, 'id'> = {
-        name: 'Example Product',
-        description: 'This is an example product. You can edit or delete it from your dashboard.',
-        imageUrl: 'https://placehold.co/600x400.png',
-        affiliateLink: '#',
-        clicks: 0,
-        conversions: 0,
-        order: 0,
-      };
-      const newProductRef = await addDoc(productsCol, exampleProduct);
-      return [{ id: newProductRef.id, ...exampleProduct }];
-    }
-
+    // If a user has no products, we don't create any. They must add them manually.
     return productList;
   } catch(e) {
     console.error("Failed to fetch products, returning empty array.", e);
@@ -48,9 +56,8 @@ export async function getProducts(userIdOverride?: string): Promise<Product[]> {
   }
 }
 
-// Function to get the profile for the single user.
-export async function getProfile(userIdOverride?: string): Promise<Profile | null> {
-  const userId = await getUserId(userIdOverride);
+// Function to get the profile for a user.
+export async function getProfile(userId: string): Promise<Profile | null> {
    if (!userId) {
     return null;
   }
@@ -61,13 +68,9 @@ export async function getProfile(userIdOverride?: string): Promise<Profile | nul
     if (profileSnapshot.exists()) {
       return profileSnapshot.data() as Profile;
     } else {
-        console.log(`Profile not found for user ${userId}. Creating one.`);
-        const newProfile: Profile = {
-            ...initialUser,
-            email: 'hello@example.com' // dummy email
-        }
-        await setDoc(profileDocRef, newProfile);
-        return newProfile;
+        // This should not happen in the normal flow, as profile is created on sign-up.
+        console.warn(`Profile not found for user ${userId}.`);
+        return null;
     }
   } catch(e) {
      console.error("Failed to fetch profile, returning null.", e);
@@ -210,10 +213,8 @@ export async function trackProductClick(userId: string, productId: string) {
       console.error('User ID or Product ID not provided for click tracking.');
       return;
   }
-  // We use the hardcoded user ID to ensure consistency
-  const correctUserId = 'single_user';
   try {
-    const productRef = doc(db, 'users', correctUserId, 'products', productId);
+    const productRef = doc(db, 'users', userId, 'products', productId);
     await updateDoc(productRef, {
       clicks: increment(1),
     });
@@ -237,5 +238,34 @@ export async function trackProductConversion(productId: string): Promise<{ succe
   } catch (error) {
     console.error('Error tracking conversion:', error);
     return { success: false, message: 'Failed to track conversion.' };
+  }
+}
+
+export async function createProfileForNewUser(
+  user: { uid: string; email: string | null }
+): Promise<{ success: boolean; message: string }> {
+  try {
+    const profileRef = doc(db, 'users', user.uid);
+    
+    // Create profile document
+    const newProfile: Profile = {
+      ...initialUser,
+      email: user.email || '',
+    };
+    await setDoc(profileRef, newProfile);
+
+    // Add initial products
+    const productsRef = collection(db, 'users', user.uid, 'products');
+    const batch = writeBatch(db);
+    initialProducts.forEach((product) => {
+      const newProductRef = doc(productsRef);
+      batch.set(newProductRef, product);
+    });
+    await batch.commit();
+
+    return { success: true, message: 'Profile created successfully.' };
+  } catch (error) {
+    console.error('Error creating profile and initial data:', error);
+    return { success: false, message: 'Failed to initialize user profile.' };
   }
 }

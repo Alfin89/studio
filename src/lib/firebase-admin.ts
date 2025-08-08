@@ -30,3 +30,5 @@ export function getAdminApp() {
         throw e; // Rethrow the error if it's not a duplicate app error
     }
 }
+
+export const adminAuth = getAdminApp();

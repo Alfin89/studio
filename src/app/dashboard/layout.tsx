@@ -8,8 +8,10 @@ import {
   LayoutGrid,
   Settings,
   Share2,
+  LogOut,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 
 import { ArsenalLogo } from '@/components/icons';
 import { Button } from '@/components/ui/button';
@@ -33,11 +35,11 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { usePathname } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
-import { getProfile } from '@/lib/db';
+import { getProfile, getUserId } from '@/lib/db';
 import { Profile } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
-
-const USER_ID_FALLBACK = 'single_user';
+import { logout } from '@/lib/auth-client';
+import { deleteCookie } from 'cookies-next';
 
 export default function DashboardLayout({
   children,
@@ -45,17 +47,34 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
+  const router = useRouter();
   const { toast } = useToast();
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [userId, setUserId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    getProfile()
-      .then(setProfile)
-      .finally(() => setLoading(false));
-  }, []);
+    async function fetchData() {
+        const id = await getUserId();
+        if (!id) {
+          router.push('/login');
+          return;
+        }
+        setUserId(id);
+        getProfile(id)
+          .then(setProfile)
+          .finally(() => setLoading(false));
+    }
+    fetchData();
+  }, [router]);
   
-  const shareLink = typeof window !== 'undefined' ? `${window.location.origin}/preview/${USER_ID_FALLBACK}` : '';
+  const handleLogout = async () => {
+    await logout();
+    deleteCookie('idToken');
+    router.push('/login');
+  };
+
+  const shareLink = userId && typeof window !== 'undefined' ? `${window.location.origin}/preview/${userId}` : '';
 
   const copyToClipboard = () => {
     navigator.clipboard.writeText(shareLink);
@@ -152,6 +171,14 @@ export default function DashboardLayout({
                 </div>
               </div>
             )}
+             <SidebarMenu>
+                <SidebarMenuItem>
+                  <SidebarMenuButton onClick={handleLogout} tooltip="Logout">
+                    <LogOut />
+                    <span>Logout</span>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              </SidebarMenu>
           </SidebarFooter>
         </Sidebar>
 
