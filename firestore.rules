@@ -3,19 +3,26 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    
-    // Allow public read access to products, but only authenticated users can modify them.
-    // For this demo, we are allowing anyone to write, but in a real app you'd restrict this.
-    match /products/{productId} {
-      allow read: if true;
-      allow write: if true; // In a real app, you would use: request.auth != null;
-    }
+    // Allow public read access for preview pages
+    match /users/{userId} {
+      allow get: if true;
+      
+      // Allow public read access to products for preview pages
+      match /products/{productId} {
+      	allow get: if true;
+        allow list: if true;
+      }
+      
+      // Allow authenticated users to write to their own data
+      allow write, update, delete: if request.auth != null && request.auth.uid == userId;
+      
+      // Allow authenticated users to create their own data
+      allow create: if request.auth != null && request.auth.uid == userId;
 
-    // Allow public read access to the user's profile.
-    // For this demo, we are allowing anyone to write, but in a real app you'd restrict this.
-    match /profile/main {
-      allow read: if true;
-      allow write: if true; // In a real app, you would use: request.auth != null;
+      // Allow authenticated users to read their own subcollections
+      match /{document=**} {
+        allow read: if request.auth != null && request.auth.uid == userId;
+      }
     }
   }
 }
