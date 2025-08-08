@@ -34,6 +34,11 @@ const profileFormSchema = z.object({
     message: 'Bio must not be longer than 160 characters.',
   }),
   avatarUrl: z.string().url({ message: 'Please enter a valid URL.' }),
+  socials: z.object({
+    twitter: z.string().url().optional().or(z.literal('')),
+    instagram: z.string().url().optional().or(z.literal('')),
+    youtube: z.string().url().optional().or(z.literal('')),
+  })
 });
 
 type ProfileFormValues = z.infer<typeof profileFormSchema>;
@@ -111,6 +116,47 @@ export default function SettingsPage() {
                 </FormItem>
               )}
             />
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+               <FormField
+                control={form.control}
+                name="socials.twitter"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Twitter URL</FormLabel>
+                    <FormControl>
+                      <Input placeholder="https://twitter.com/your-profile" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+               <FormField
+                control={form.control}
+                name="socials.instagram"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Instagram URL</FormLabel>
+                    <FormControl>
+                      <Input placeholder="https://instagram.com/your-profile" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+             <FormField
+                control={form.control}
+                name="socials.youtube"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>YouTube URL</FormLabel>
+                    <FormControl>
+                      <Input placeholder="https://youtube.com/your-channel" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
           </CardContent>
           <CardFooter className="border-t px-6 py-4">
             <Button type="submit">Save</Button>

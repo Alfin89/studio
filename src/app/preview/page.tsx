@@ -1,8 +1,11 @@
 import Image from 'next/image';
+import Link from 'next/link';
 import { mockProducts, mockUser } from '@/lib/data';
 import { ProductCard } from '@/components/preview/product-card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { ThemeProvider } from '@/components/theme-provider';
+import { Button } from '@/components/ui/button';
+import { Instagram, Twitter, Youtube } from 'lucide-react';
 
 export default function PreviewPage() {
   return (
@@ -25,6 +28,32 @@ export default function PreviewPage() {
             <p className="mt-2 max-w-xl mx-auto text-lg text-muted-foreground">
               {mockUser.bio}
             </p>
+             <div className="mt-6 flex justify-center gap-4">
+              {mockUser.socials.twitter && (
+                <Button asChild variant="ghost" size="icon">
+                  <Link href={mockUser.socials.twitter} target="_blank">
+                    <Twitter className="h-6 w-6" />
+                    <span className="sr-only">Twitter</span>
+                  </Link>
+                </Button>
+              )}
+              {mockUser.socials.instagram && (
+                <Button asChild variant="ghost" size="icon">
+                  <Link href={mockUser.socials.instagram} target="_blank">
+                    <Instagram className="h-6 w-6" />
+                    <span className="sr-only">Instagram</span>
+                  </Link>
+                </Button>
+              )}
+              {mockUser.socials.youtube && (
+                <Button asChild variant="ghost" size="icon">
+                  <Link href={mockUser.socials.youtube} target="_blank">
+                    <Youtube className="h-6 w-6" />
+                    <span className="sr-only">YouTube</span>
+                  </Link>
+                </Button>
+              )}
+            </div>
           </header>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">

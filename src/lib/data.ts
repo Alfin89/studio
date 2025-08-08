@@ -4,6 +4,11 @@ export const mockUser: Profile = {
   name: 'Your Name Here',
   bio: 'Welcome to my curated collection of favorite products! These are the tools and gadgets I use and recommend.',
   avatarUrl: 'https://placehold.co/128x128.png',
+  socials: {
+    twitter: 'https://twitter.com/your-profile',
+    instagram: 'https://instagram.com/your-profile',
+    youtube: 'https://youtube.com/your-channel',
+  },
 };
 
 export const mockProducts: Product[] = [

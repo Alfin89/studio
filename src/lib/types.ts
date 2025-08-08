@@ -12,4 +12,9 @@ export type Profile = {
   name: string;
   bio: string;
   avatarUrl: string;
+  socials: {
+    twitter?: string;
+    instagram?: string;
+    youtube?: string;
+  };
 };
