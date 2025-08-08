@@ -1,7 +1,7 @@
 
 'use server';
 
-import { collection, getDocs, doc, getDoc, setDoc, runTransaction, deleteDoc, updateDoc, increment } from 'firebase/firestore';
+import { collection, getDocs, doc, getDoc, setDoc, runTransaction, deleteDoc, updateDoc, increment, addDoc } from 'firebase/firestore';
 import { db } from './firebase';
 import { initialProducts, initialUser } from './data';
 import type { Product, Profile } from './types';
@@ -11,14 +11,13 @@ async function seedInitialData() {
   try {
     const profileRef = doc(db, 'profile', 'main');
     const profileSnap = await getDoc(profileRef);
-    const productsRef = collection(db, 'products');
-    const productsSnap = await getDocs(productsRef);
-
     if (!profileSnap.exists()) {
       console.log('No profile found, seeding initial profile...');
       await setDoc(profileRef, initialUser);
     }
 
+    const productsRef = collection(db, 'products');
+    const productsSnap = await getDocs(productsRef);
     if (productsSnap.empty) {
       console.log('No products found, seeding initial products...');
       const batch = runTransaction(db, async (transaction) => {
@@ -40,7 +39,7 @@ export async function getProducts(): Promise<Product[]> {
   const productsCol = collection(db, 'products');
   try {
     const productSnapshot = await getDocs(productsCol);
-    const productList = productSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Product));
+    const productList = productSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Product)).sort((a,b) => b.clicks - a.clicks);
     return productList;
   } catch(e) {
     console.error("Failed to fetch products, returning empty array.", e);
@@ -52,9 +51,13 @@ export async function getProducts(): Promise<Product[]> {
 export async function getProfile(): Promise<Profile> {
   await seedInitialData();
   const profileDoc = doc(db, 'profile', 'main');
-  const profileSnapshot = await getDoc(profileDoc);
-  if (profileSnapshot.exists()) {
-    return profileSnapshot.data() as Profile;
+  try {
+    const profileSnapshot = await getDoc(profileDoc);
+    if (profileSnapshot.exists()) {
+      return profileSnapshot.data() as Profile;
+    }
+  } catch(e) {
+     console.error("Failed to fetch profile, returning initial user.", e);
   }
   return initialUser;
 }
@@ -72,15 +75,16 @@ export async function updateProfile(profile: Profile): Promise<{ success: boolea
 }
 
 // Function to add a new product.
-export async function addProduct(product: Omit<Product, 'id' | 'clicks' | 'conversions'>): Promise<{ success: boolean; message: string }> {
+export async function addProduct(product: Omit<Product, 'id' | 'clicks' | 'conversions'>): Promise<{ success: boolean; message: string, product?: Product }> {
   try {
     const productsRef = collection(db, 'products');
-    await addDoc(productsRef, {
+    const newProductData = {
       ...product,
       clicks: 0,
       conversions: 0,
-    });
-    return { success: true, message: 'Product added successfully.' };
+    };
+    const docRef = await addDoc(productsRef, newProductData);
+    return { success: true, message: 'Product added successfully.', product: {id: docRef.id, ...newProductData} };
   } catch (error) {
     console.error("Error adding product: ", error);
     return { success: false, message: 'Failed to add product.' };
@@ -88,17 +92,31 @@ export async function addProduct(product: Omit<Product, 'id' | 'clicks' | 'conve
 }
 
 // Function to update an existing product.
-export async function updateProduct(product: Omit<Product, 'clicks' | 'conversions'>): Promise<{ success: boolean; message: string }> {
+export async function updateProduct(product: Omit<Product, 'clicks' | 'conversions'>): Promise<{ success: boolean; message: string, product?: Product }> {
     try {
         const productRef = doc(db, 'products', product.id);
-        // We only update fields that can be edited in the dialog
+        const productDoc = await getDoc(productRef);
+        if (!productDoc.exists()) {
+          return { success: false, message: 'Product not found.' };
+        }
+        
+        const updatedProductData = {
+            ...productDoc.data(),
+            name: product.name,
+            description: product.description,
+            imageUrl: product.imageUrl,
+            affiliateLink: product.affiliateLink,
+            id: product.id,
+        } as Product
+        
         await setDoc(productRef, {
             name: product.name,
             description: product.description,
             imageUrl: product.imageUrl,
             affiliateLink: product.affiliateLink,
         }, { merge: true });
-        return { success: true, message: 'Product updated successfully.' };
+
+        return { success: true, message: 'Product updated successfully.', product: updatedProductData };
     } catch (error) {
         console.error("Error updating product: ", error);
         return { success: false, message: 'Failed to update product.' };

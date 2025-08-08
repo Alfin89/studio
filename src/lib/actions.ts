@@ -9,17 +9,26 @@ import { z } from 'zod';
 
 const generateDescriptionSchema = z.object({
   title: z.string().min(1, { message: 'Title is required.' }),
-  context: z.string().min(1, { message: 'Context is required to generate a description.' }),
+  context: z.string().optional(),
 });
 
 export async function handleGenerateDescription(prevState: any, formData: FormData) {
   try {
-    const input = generateDescriptionSchema.parse({
-      title: formData.get('title'),
-      context: formData.get('context'),
-    });
+    const rawData = {
+        title: formData.get('title'),
+        context: formData.get('context') || '',
+    };
+    const validatedFields = generateDescriptionSchema.safeParse(rawData);
+    
+    if (!validatedFields.success) {
+      return {
+        success: false,
+        description: null,
+        message: 'Title is required to generate a description.',
+      };
+    }
 
-    const result = await generateProductDescription(input);
+    const result = await generateProductDescription(validatedFields.data);
     return {
       success: true,
       description: result.description,
@@ -79,7 +88,8 @@ export async function handleProductSubmit(prevState: any, formData: FormData) {
     if (result.success) {
       revalidatePath('/dashboard');
       revalidatePath('/dashboard/analytics');
-      return { success: true, message: result.message };
+      revalidatePath('/preview');
+      return { success: true, message: result.message, product: result.product };
     } else {
       return { success: false, message: result.message };
     }
@@ -99,10 +109,12 @@ export async function handleDeleteProduct(productId: string) {
         if(result.success) {
             revalidatePath('/dashboard');
             revalidatePath('/dashboard/analytics');
+            revalidatePath('/preview');
             return { success: true, message: "Product deleted successfully."}
         }
         return { success: false, message: result.message }
     } catch(error) {
+        console.error("Error in server action:", error)
         return { success: false, message: "An unexpected error occurred."}
     }
 }
@@ -110,4 +122,5 @@ export async function handleDeleteProduct(productId: string) {
 export async function handleProductClick(productId: string) {
   'use server';
   await trackProductClick(productId);
+  revalidatePath('/dashboard/analytics');
 }

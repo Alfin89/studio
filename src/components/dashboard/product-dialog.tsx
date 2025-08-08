@@ -31,7 +31,6 @@ import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { handleGenerateDescription, handleProductSubmit } from '@/lib/actions';
 import type { Product } from '@/lib/types';
-import { getProducts } from '@/lib/db';
 
 const productFormSchema = z.object({
   id: z.string().optional(),
@@ -64,6 +63,7 @@ const aiInitialState = {
 const submitInitialState = {
     success: false,
     message: '',
+    product: undefined,
 }
 
 function SubmitButton({isEditing}: {isEditing: boolean}) {
@@ -79,7 +79,7 @@ function SubmitButton({isEditing}: {isEditing: boolean}) {
 function AISubmitButton() {
   const { pending } = useFormStatus();
   return (
-    <Button type="submit" size="sm" disabled={pending}>
+    <Button type="submit" size="sm" variant="outline" disabled={pending}>
       {pending ? (
         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
       ) : (
@@ -112,7 +112,7 @@ export function ProductDialog({ product, children, onProductAdded, onProductUpda
   // Effect for AI description generation
   useEffect(() => {
     if (aiState.success && aiState.description) {
-      form.setValue('description', aiState.description);
+      form.setValue('description', aiState.description, { shouldValidate: true });
       toast({
         title: 'Success!',
         description: aiState.message,
@@ -128,26 +128,19 @@ export function ProductDialog({ product, children, onProductAdded, onProductUpda
 
   // Effect for form submission (add/edit product)
    useEffect(() => {
-    if (submitState.success) {
+    if (submitState.success && submitState.product) {
       toast({
         title: product ? 'Product Updated!' : 'Product Added!',
         description: submitState.message,
       });
       
-      // Fetch the latest product list to get the full object
-      getProducts().then(products => {
-        if(product && onProductUpdated) {
-          const updated = products.find(p => p.id === product.id);
-          if (updated) onProductUpdated(updated);
-        } else if (onProductAdded) {
-          // A bit of a simplification: assumes the new product is the first one
-          // A more robust solution might return the new product from the server action
-          if (products.length > 0) onProductAdded(products[0]);
-        }
-      });
+      if(product && onProductUpdated) {
+        onProductUpdated(submitState.product);
+      } else if (onProductAdded) {
+        onProductAdded(submitState.product);
+      }
 
       setOpen(false);
-      form.reset(product ? undefined : { name: '', affiliateLink: '', imageUrl: '', context: '', description: '' });
     } else if (!submitState.success && submitState.message) {
        toast({
         variant: 'destructive',
@@ -155,19 +148,31 @@ export function ProductDialog({ product, children, onProductAdded, onProductUpda
         description: submitState.message,
       });
     }
-  }, [submitState, product, toast, form, onProductAdded, onProductUpdated]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [submitState]);
 
 
   // Reset form when dialog opens/closes or product changes
   useEffect(() => {
-    form.reset({
-      id: product?.id || '',
-      name: product?.name || '',
-      affiliateLink: product?.affiliateLink || '',
-      imageUrl: product?.imageUrl || '',
-      context: '',
-      description: product?.description || '',
-    });
+    if (!open) {
+       form.reset({
+        id: '',
+        name: '',
+        affiliateLink: '',
+        imageUrl: '',
+        context: '',
+        description: '',
+      });
+    } else {
+        form.reset({
+        id: product?.id || '',
+        name: product?.name || '',
+        affiliateLink: product?.affiliateLink || '',
+        imageUrl: product?.imageUrl || '',
+        context: '',
+        description: product?.description || '',
+      });
+    }
   }, [open, product, form]);
 
   return (
@@ -183,7 +188,7 @@ export function ProductDialog({ product, children, onProductAdded, onProductUpda
         <Form {...form}>
           {/* Main form for Adding/Editing a product */}
           <form action={submitFormAction} className="space-y-4">
-             <input type="hidden" name="id" value={form.watch('id')} />
+             <input type="hidden" {...form.register('id')} />
 
             <FormField
               control={form.control}
@@ -228,19 +233,20 @@ export function ProductDialog({ product, children, onProductAdded, onProductUpda
             </div>
             
             {/* Nested form for AI generation */}
-            <form action={aiFormAction} className="space-y-2 rounded-lg border bg-muted/50 p-4">
+            <form action={aiFormAction} className="space-y-2 rounded-lg border bg-background/10 p-4">
                <input type="hidden" name="title" value={form.watch('name')} />
                <FormField
                 control={form.control}
                 name="context"
                 render={({ field }) => (
                   <FormItem>
-                    <div className="flex justify-between items-center">
+                    <div className="flex justify-between items-center mb-2">
                       <FormLabel>Description AI Context</FormLabel>
                       <AISubmitButton />
                     </div>
+                     <p className="text-sm text-muted-foreground mb-2">Provide keywords or features to improve the description.</p>
                     <FormControl>
-                      <Input placeholder="Keywords, features, benefits..." {...field} />
+                      <Input placeholder="e.g. wireless, silent keys, long battery life" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -266,6 +272,7 @@ export function ProductDialog({ product, children, onProductAdded, onProductUpda
               )}
             />
             <DialogFooter>
+              <Button type="button" variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>
               <SubmitButton isEditing={!!product} />
             </DialogFooter>
           </form>
