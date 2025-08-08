@@ -1,3 +1,4 @@
+
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -37,9 +38,14 @@ export default function Home() {
             Affiliate Arsenal
           </span>
         </Link>
-        <Button asChild>
-          <Link href="/dashboard">Get Started</Link>
-        </Button>
+        <div className="flex items-center gap-4">
+           <Button asChild variant="ghost">
+             <Link href="/login">Login</Link>
+           </Button>
+           <Button asChild>
+             <Link href="/register">Get Started</Link>
+           </Button>
+        </div>
       </header>
 
       <main className="flex-grow">
@@ -53,7 +59,7 @@ export default function Home() {
           </p>
           <div className="mt-10">
             <Button size="lg" asChild>
-              <Link href="/dashboard">
+              <Link href="/register">
                 Create Your Showcase
                 <ArrowRight className="ml-2 h-5 w-5" />
               </Link>
@@ -91,3 +97,5 @@ export default function Home() {
     </div>
   );
 }
+
+    

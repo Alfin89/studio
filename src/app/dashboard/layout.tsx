@@ -6,6 +6,7 @@ import {
   BarChart2,
   Copy,
   LayoutGrid,
+  LogOut,
   Settings,
   Share2,
 } from 'lucide-react';
@@ -36,6 +37,8 @@ import { useToast } from '@/hooks/use-toast';
 import { getProfile } from '@/lib/db';
 import { Profile } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
+import { logout } from '@/lib/auth';
+import { useRouter } from 'next/navigation';
 
 export default function DashboardLayout({
   children,
@@ -43,6 +46,7 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
+  const router = useRouter();
   const { toast } = useToast();
   const [user, setUser] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
@@ -62,6 +66,12 @@ export default function DashboardLayout({
       description: "Your showcase link is ready to be shared.",
     });
   };
+
+  const handleLogout = async () => {
+    await logout();
+    router.push('/login');
+  };
+
 
   return (
     <SidebarProvider>
@@ -133,19 +143,25 @@ export default function DashboardLayout({
                 </div>
               </div>
             ) : (
-              <div className="flex items-center gap-3 group-data-[collapsible=icon]:p-2 group-data-[collapsible=icon]:w-fit group-data-[collapsible=icon]:justify-center">
-                <Avatar>
-                  <AvatarImage src={user.avatarUrl} />
-                  <AvatarFallback>UN</AvatarFallback>
-                </Avatar>
-                <div className="flex flex-col group-data-[collapsible=icon]:hidden">
-                  <span className="font-semibold text-sm text-foreground">
-                    {user.name}
-                  </span>
-                  <span className="text-xs text-muted-foreground">
-                    your.name@example.com
-                  </span>
+               <div className="flex w-full flex-col gap-2 p-2">
+                <div className="flex items-center gap-3 group-data-[collapsible=icon]:p-0 group-data-[collapsible=icon]:w-fit group-data-[collapsible=icon]:justify-center">
+                  <Avatar>
+                    <AvatarImage src={user.avatarUrl} />
+                    <AvatarFallback>UN</AvatarFallback>
+                  </Avatar>
+                  <div className="flex flex-col group-data-[collapsible=icon]:hidden">
+                    <span className="font-semibold text-sm text-foreground">
+                      {user.name}
+                    </span>
+                    <span className="text-xs text-muted-foreground">
+                      your.name@example.com
+                    </span>
+                  </div>
                 </div>
+                <Button variant="ghost" size="sm" onClick={handleLogout} className="justify-start group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:size-8 group-data-[collapsible=icon]:p-0">
+                  <LogOut />
+                  <span className="group-data-[collapsible=icon]:hidden">Logout</span>
+                </Button>
               </div>
             )}
           </SidebarFooter>
@@ -187,3 +203,5 @@ export default function DashboardLayout({
     </SidebarProvider>
   );
 }
+
+    
