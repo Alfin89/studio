@@ -242,10 +242,8 @@ export async function createProfileForNewUser(userId: string, email: string) {
             },
         };
         await profileRef.set(newProfile);
-        return { success: true };
     } catch (error) {
         console.error("Error creating user profile with Admin SDK:", error);
-        // Re-throw the error to be caught by the client-side logic
         throw new Error('Failed to create user profile in database.');
     }
 }
