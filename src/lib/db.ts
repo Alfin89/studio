@@ -138,16 +138,22 @@ export async function deleteProduct(productId: string): Promise<{ success: boole
         throw new Error("Product not found!");
       }
       const deletedOrder = productSnap.data().order;
+
+      // First, delete the document
       transaction.delete(productRef);
 
+      // Then, query for documents that need reordering
       const productsQuery = query(collection(db, 'products'), orderBy('order'));
       const productsSnap = await getDocs(productsQuery);
       
+      // Collect updates
       productsSnap.docs.forEach(docSnap => {
-        const p = docSnap.data() as Product;
-        if (p.order > deletedOrder) {
-          transaction.update(doc(db, 'products', docSnap.id), { order: p.order - 1 });
-        }
+          if (docSnap.id !== productId) { // Check to ensure we don't operate on a doc that might be re-queried
+            const p = docSnap.data();
+            if (p.order > deletedOrder) {
+              transaction.update(doc(db, 'products', docSnap.id), { order: p.order - 1 });
+            }
+          }
       });
     });
 
