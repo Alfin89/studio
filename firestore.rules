@@ -3,25 +3,29 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Allow public read access for preview pages
-    match /users/{userId} {
-      allow get: if true;
-      
-      // Allow public read access to products for preview pages
-      match /products/{productId} {
-      	allow get: if true;
-        allow list: if true;
-      }
-      
-      // Allow authenticated users to write to their own data
-      allow write, update, delete: if request.auth != null && request.auth.uid == userId;
-      
-      // Allow authenticated users to create their own data
-      allow create: if request.auth != null && request.auth.uid == userId;
 
-      // Allow authenticated users to read their own subcollections
-      match /{document=**} {
-        allow read: if request.auth != null && request.auth.uid == userId;
+    // Helper function to check if a user is the owner of the document
+    function isOwner(userId) {
+      return request.auth != null && request.auth.uid == userId;
+    }
+
+    match /users/{userId} {
+      // Allow public read for preview pages
+      allow read: if true;
+      // Allow write only for the authenticated owner
+      allow write: if isOwner(userId);
+
+      match /products/{productId} {
+        // Allow public read for preview pages
+        allow read: if true;
+        
+        // Allow create, delete for the authenticated owner
+        allow create, delete: if isOwner(userId);
+
+        // Allow update for owner, but also allow public increment of clicks
+        allow update: if isOwner(userId) || 
+                       (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['clicks']) &&
+                        request.resource.data.clicks == resource.data.clicks + 1);
       }
     }
   }
