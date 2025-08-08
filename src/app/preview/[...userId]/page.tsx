@@ -11,8 +11,9 @@ import { Input } from '@/components/ui/input';
 import { Instagram, Search, Twitter, Youtube } from 'lucide-react';
 import type { Product, Profile } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
-import { notFound } from 'next/navigation';
 import { ArsenalLogo } from '@/components/icons';
+
+const USER_ID = 'single_user';
 
 function PreviewPageContent({ userId }: { userId?: string }) {
   const [searchQuery, setSearchQuery] = useState('');
@@ -22,14 +23,11 @@ function PreviewPageContent({ userId }: { userId?: string }) {
 
   useEffect(() => {
     async function fetchData() {
-      if (!userId) {
-        setLoading(false);
-        return;
-      }
+      // We always fetch for the hardcoded user ID now.
       try {
         const [profileData, productsData] = await Promise.all([
-          getProfile(userId),
-          getProducts(userId)
+          getProfile(USER_ID),
+          getProducts(USER_ID)
         ]);
 
         if (!profileData) {
@@ -45,7 +43,7 @@ function PreviewPageContent({ userId }: { userId?: string }) {
       }
     }
     fetchData();
-  }, [userId]);
+  }, []);
   
 
   const filteredProducts = products.filter(
@@ -78,9 +76,9 @@ function PreviewPageContent({ userId }: { userId?: string }) {
     return (
         <div className="flex flex-col min-h-screen items-center justify-center text-center p-4">
             <ArsenalLogo className="w-16 h-16 text-muted-foreground mb-4" />
-            <h1 className="text-2xl font-bold text-foreground mb-2">User Not Found</h1>
+            <h1 className="text-2xl font-bold text-foreground mb-2">Showcase Not Found</h1>
             <p className="text-muted-foreground mb-6">
-                Sorry, we couldn&apos;t find a showcase page for this user.
+                Sorry, we couldn&apos;t find a showcase page.
             </p>
             <Button asChild>
                 <Link href="/">Back to Home</Link>
@@ -149,7 +147,7 @@ function PreviewPageContent({ userId }: { userId?: string }) {
             <ProductCard 
               key={product.id} 
               product={product} 
-              userId={userId}
+              userId={USER_ID}
             />
           ))}
         </div>
@@ -182,8 +180,8 @@ function CardSkeleton() {
 }
 
 export default function PreviewPage({ params }: { params: { userId: string[] } }) {
-    const userId = params.userId?.[0];
+    // We ignore the userId from params and use the hardcoded one.
     return (
-        <PreviewPageContent userId={userId} />
+        <PreviewPageContent userId={USER_ID} />
     )
 }

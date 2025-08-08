@@ -6,7 +6,6 @@ import {
   BarChart2,
   Copy,
   LayoutGrid,
-  LogOut,
   Settings,
   Share2,
 } from 'lucide-react';
@@ -37,9 +36,8 @@ import { useToast } from '@/hooks/use-toast';
 import { getProfile } from '@/lib/db';
 import { Profile } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
-import { logout } from '@/lib/auth-client';
-import { useRouter } from 'next/navigation';
-import { auth } from '@/lib/firebase';
+
+const USER_ID_FALLBACK = 'single_user';
 
 export default function DashboardLayout({
   children,
@@ -47,7 +45,6 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
-  const router = useRouter();
   const { toast } = useToast();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
@@ -58,7 +55,7 @@ export default function DashboardLayout({
       .finally(() => setLoading(false));
   }, []);
   
-  const shareLink = typeof window !== 'undefined' ? `${window.location.origin}/preview/${auth.currentUser?.uid}` : '';
+  const shareLink = typeof window !== 'undefined' ? `${window.location.origin}/preview/${USER_ID_FALLBACK}` : '';
 
   const copyToClipboard = () => {
     navigator.clipboard.writeText(shareLink);
@@ -67,12 +64,6 @@ export default function DashboardLayout({
       description: "Your showcase link is ready to be shared.",
     });
   };
-
-  const handleLogout = async () => {
-    await logout();
-    router.push('/login');
-  };
-
 
   return (
     <SidebarProvider>
@@ -159,10 +150,6 @@ export default function DashboardLayout({
                     </span>
                   </div>
                 </div>
-                <Button variant="ghost" size="sm" onClick={handleLogout} className="justify-start group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:size-8 group-data-[collapsible=icon]:p-0">
-                  <LogOut />
-                  <span className="group-data-[collapsible=icon]:hidden">Logout</span>
-                </Button>
               </div>
             )}
           </SidebarFooter>

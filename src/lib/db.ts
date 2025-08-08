@@ -4,34 +4,21 @@
 import { collection, getDocs, doc, getDoc, setDoc, runTransaction, deleteDoc, updateDoc, increment, addDoc, writeBatch, query, orderBy } from 'firebase/firestore';
 import { db } from './firebase';
 import type { Product, Profile } from './types';
-import { headers } from 'next/headers';
-import { getAdminApp } from './firebase-admin';
+import { initialUser } from './data';
+
+// Since auth is removed, we'll use a hardcoded user ID.
+const USER_ID = 'single_user';
 
 export async function getUserId(userIdOverride?: string): Promise<string | null> {
-    if (userIdOverride) return userIdOverride;
-
-    const authorization = headers().get('Authorization');
-    if (authorization?.startsWith('Bearer ')) {
-        const idToken = authorization.split('Bearer ')[1];
-        try {
-            const { getAuth } = await import('firebase-admin/auth');
-            const adminApp = getAdminApp();
-            const decodedToken = await getAuth(adminApp).verifyIdToken(idToken);
-            return decodedToken.uid;
-        } catch (error) {
-            console.error('Error verifying ID token:', error);
-            return null;
-        }
-    }
-    return null;
+    // Returns the hardcoded user ID, ignoring any overrides.
+    return USER_ID;
 }
 
 
-// Function to get all products for the current user.
+// Function to get all products for the single user.
 export async function getProducts(userIdOverride?: string): Promise<Product[]> {
   const userId = await getUserId(userIdOverride);
   if (!userId) {
-    console.log("No user ID found, cannot fetch products.");
     return [];
   }
   const productsCol = collection(db, 'users', userId, 'products');
@@ -40,9 +27,7 @@ export async function getProducts(userIdOverride?: string): Promise<Product[]> {
     const productSnapshot = await getDocs(q);
     const productList = productSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Product));
     
-    // If no products exist, create one example product to get the user started.
     if (productList.length === 0) {
-      console.log(`No products found for user ${userId}, initializing with a single example product.`);
       const exampleProduct: Omit<Product, 'id'> = {
         name: 'Example Product',
         description: 'This is an example product. You can edit or delete it from your dashboard.',
@@ -63,22 +48,26 @@ export async function getProducts(userIdOverride?: string): Promise<Product[]> {
   }
 }
 
-// Function to get the user profile for the current user.
+// Function to get the profile for the single user.
 export async function getProfile(userIdOverride?: string): Promise<Profile | null> {
   const userId = await getUserId(userIdOverride);
    if (!userId) {
-    console.log("No user ID found, cannot fetch profile.");
     return null;
   }
 
-  const profileDoc = doc(db, 'users', userId);
+  const profileDocRef = doc(db, 'users', userId);
   try {
-    const profileSnapshot = await getDoc(profileDoc);
+    const profileSnapshot = await getDoc(profileDocRef);
     if (profileSnapshot.exists()) {
       return profileSnapshot.data() as Profile;
     } else {
-        console.log(`Profile not found for user ${userId}. Returning null.`);
-        return null;
+        console.log(`Profile not found for user ${userId}. Creating one.`);
+        const newProfile: Profile = {
+            ...initialUser,
+            email: 'hello@example.com' // dummy email
+        }
+        await setDoc(profileDocRef, newProfile);
+        return newProfile;
     }
   } catch(e) {
      console.error("Failed to fetch profile, returning null.", e);
@@ -221,8 +210,10 @@ export async function trackProductClick(userId: string, productId: string) {
       console.error('User ID or Product ID not provided for click tracking.');
       return;
   }
+  // We use the hardcoded user ID to ensure consistency
+  const correctUserId = 'single_user';
   try {
-    const productRef = doc(db, 'users', userId, 'products', productId);
+    const productRef = doc(db, 'users', correctUserId, 'products', productId);
     await updateDoc(productRef, {
       clicks: increment(1),
     });
@@ -248,4 +239,3 @@ export async function trackProductConversion(productId: string): Promise<{ succe
     return { success: false, message: 'Failed to track conversion.' };
   }
 }
-

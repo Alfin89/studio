@@ -1,8 +1,8 @@
 
 import { initializeApp, getApps, getApp, FirebaseApp } from 'firebase/app';
 import { getFirestore } from 'firebase/firestore';
-import { getAuth } from 'firebase/auth';
 
+// This file is now simplified as auth is no longer used.
 const firebaseConfig = {
   "projectId": "affiliate-arsenal-jofm2",
   "appId": "1:341366677819:web:346c5b77a55678df96571e",
@@ -12,15 +12,13 @@ const firebaseConfig = {
   "messagingSenderId": "341366677819"
 };
 
-// Robust Firebase initialization to prevent re-initialization
 let app: FirebaseApp;
-if (getApps().length === 0) {
-  app = initializeApp(firebaseConfig);
-} else {
+try {
   app = getApp();
+} catch (e) {
+  app = initializeApp(firebaseConfig);
 }
 
 const db = getFirestore(app);
-const auth = getAuth(app);
 
-export { app, db, auth };
+export { app, db };
