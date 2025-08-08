@@ -70,7 +70,7 @@ export default function RegisterPage() {
         const newProfile: Profile = {
             name: 'Your Name Here',
             bio: 'Welcome to my curated collection of favorite products! These are the tools and gadgets I use and recommend.',
-            avatarUrl: 'https://placehold.co/128x128.png',
+            avatarUrl: `https://placehold.co/128x128.png?text=${user.email?.[0]?.toUpperCase() ?? 'A'}`,
             email: user.email!,
             socials: {
                 twitter: '',
@@ -93,12 +93,7 @@ export default function RegisterPage() {
       } else if (error.code === 'auth/weak-password') {
         errorMessage = 'The password is too weak. Please use a stronger password.';
       } else if (error.message) {
-        // Handle the Firestore settings error specifically
-        if (error.message.includes("settings")) {
-             errorMessage = "There was a problem initializing the database. Please try again.";
-        } else {
-            errorMessage = error.message;
-        }
+        errorMessage = error.message;
       }
       setError(errorMessage);
     } finally {
