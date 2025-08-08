@@ -17,4 +17,5 @@ export type Profile = {
     instagram?: string;
     youtube?: string;
   };
+  theme?: 'zinc' | 'rose' | 'blue' | 'green' | 'orange';
 };

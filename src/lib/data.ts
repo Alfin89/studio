@@ -13,6 +13,7 @@ export const initialUser: Profile = {
     instagram: 'https://instagram.com/your-profile',
     youtube: 'https://youtube.com/your-channel',
   },
+  theme: 'green',
 };
 
 export const initialProducts: Omit<Product, 'id'>[] = [

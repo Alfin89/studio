@@ -6,6 +6,7 @@ import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { Check } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -19,6 +20,7 @@ import {
 import {
   Form,
   FormControl,
+  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -29,7 +31,10 @@ import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { getProfile, updateProfile } from '@/lib/db';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Profile } from '@/lib/types';
+import { cn } from '@/lib/utils';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+
+const themes = ["zinc", "rose", "blue", "green", "orange"] as const;
 
 const profileFormSchema = z.object({
   name: z.string().min(2, {
@@ -43,7 +48,8 @@ const profileFormSchema = z.object({
     twitter: z.string().url().optional().or(z.literal('')),
     instagram: z.string().url().optional().or(z.literal('')),
     youtube: z.string().url().optional().or(z.literal('')),
-  })
+  }),
+  theme: z.enum(themes).optional().default('green'),
 });
 
 type ProfileFormValues = z.infer<typeof profileFormSchema>;
@@ -59,7 +65,8 @@ export default function SettingsPage() {
       name: '',
       bio: '',
       avatarUrl: '',
-      socials: { twitter: '', instagram: '', youtube: '' }
+      socials: { twitter: '', instagram: '', youtube: '' },
+      theme: 'green'
     },
     mode: 'onChange',
   });
@@ -79,7 +86,6 @@ export default function SettingsPage() {
         title: 'Profile Updated',
         description: 'Your profile information has been saved.',
       });
-      // Refresh server components that use this data
       router.refresh();
     } else {
       toast({
@@ -92,20 +98,31 @@ export default function SettingsPage() {
 
   if (loading) {
     return (
-      <Card>
-        <CardHeader>
-          <Skeleton className="h-8 w-48" />
-          <Skeleton className="h-4 w-full max-w-lg" />
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <Skeleton className="h-10 w-full" />
-          <Skeleton className="h-20 w-full" />
-          <Skeleton className="h-10 w-full" />
-        </CardContent>
-        <CardFooter>
-          <Skeleton className="h-10 w-24" />
-        </CardFooter>
-      </Card>
+      <div className="space-y-8">
+        <Card>
+          <CardHeader>
+            <Skeleton className="h-8 w-48" />
+            <Skeleton className="h-4 w-full max-w-lg" />
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <Skeleton className="h-10 w-full" />
+            <Skeleton className="h-20 w-full" />
+            <Skeleton className="h-10 w-full" />
+          </CardContent>
+          <CardFooter>
+            <Skeleton className="h-10 w-24" />
+          </CardFooter>
+        </Card>
+         <Card>
+          <CardHeader>
+            <Skeleton className="h-8 w-32" />
+            <Skeleton className="h-4 w-full max-w-md" />
+          </CardHeader>
+          <CardContent>
+             <Skeleton className="h-24 w-full" />
+          </CardContent>
+        </Card>
+      </div>
     );
   }
 
@@ -205,12 +222,52 @@ export default function SettingsPage() {
                 )}
               />
           </CardContent>
-          <CardFooter className="border-t px-6 py-4">
-            <Button type="submit" disabled={form.formState.isSubmitting}>
-              {form.formState.isSubmitting ? 'Saving...' : 'Save'}
-            </Button>
-          </CardFooter>
         </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>Theme</CardTitle>
+            <CardDescription>
+              Select a color theme for your public showcase page.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <FormField
+              control={form.control}
+              name="theme"
+              render={({ field }) => (
+                <FormItem className="space-y-1">
+                  <FormMessage />
+                  <RadioGroup
+                    onValueChange={field.onChange}
+                    defaultValue={field.value}
+                    className="grid max-w-md grid-cols-2 gap-8 pt-2 md:grid-cols-3 lg:grid-cols-5"
+                  >
+                    {themes.map((theme) => (
+                      <FormItem key={theme} className="flex items-center space-x-3 space-y-0">
+                        <FormControl>
+                          <RadioGroupItem value={theme} className="sr-only" />
+                        </FormControl>
+                        <FormLabel className="font-normal">
+                           <div className={cn("flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground", field.value === theme && "border-primary")}>
+                              <div className="flex items-center gap-2">
+                                <span className={cn("w-3 h-3 rounded-full", `bg-${theme}-500`)} style={{ backgroundColor: `hsl(var(--primary))` }} />
+                                <span className="capitalize">{theme}</span>
+                              </div>
+                            </div>
+                        </FormLabel>
+                      </FormItem>
+                    ))}
+                  </RadioGroup>
+                </FormItem>
+              )}
+            />
+          </CardContent>
+        </Card>
+        <div className="flex justify-start">
+          <Button type="submit" disabled={form.formState.isSubmitting}>
+            {form.formState.isSubmitting ? 'Saving...' : 'Save Changes'}
+          </Button>
+        </div>
       </form>
     </Form>
   );

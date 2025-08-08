@@ -8,6 +8,61 @@ body {
 
 @layer base {
   :root {
+    --background: 0 0% 100%;
+    --foreground: 222.2 84% 4.9%;
+    --card: 0 0% 100%;
+    --card-foreground: 222.2 84% 4.9%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 222.2 84% 4.9%;
+    --primary: 222.2 47.4% 11.2%;
+    --primary-foreground: 210 40% 98%;
+    --secondary: 210 40% 96.1%;
+    --secondary-foreground: 222.2 47.4% 11.2%;
+    --muted: 210 40% 96.1%;
+    --muted-foreground: 215.4 16.3% 46.9%;
+    --accent: 210 40% 96.1%;
+    --accent-foreground: 222.2 47.4% 11.2%;
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 210 40% 98%;
+    --border: 214.3 31.8% 91.4%;
+    --input: 214.3 31.8% 91.4%;
+    --ring: 222.2 84% 4.9%;
+    --radius: 0.5rem;
+    --chart-1: 222.2 47.4% 11.2%;
+    --chart-2: 210 40% 96.1%;
+    --chart-3: 210 40% 96.1%;
+    --chart-4: 210 40% 96.1%;
+    --chart-5: 210 40% 96.1%;
+  }
+
+  .dark {
+    --background: 222.2 84% 4.9%;
+    --foreground: 210 40% 98%;
+    --card: 222.2 84% 4.9%;
+    --card-foreground: 210 40% 98%;
+    --popover: 222.2 84% 4.9%;
+    --popover-foreground: 210 40% 98%;
+    --primary: 210 40% 98%;
+    --primary-foreground: 222.2 47.4% 11.2%;
+    --secondary: 217.2 32.6% 17.5%;
+    --secondary-foreground: 210 40% 98%;
+    --muted: 217.2 32.6% 17.5%;
+    --muted-foreground: 215 20.2% 65.1%;
+    --accent: 217.2 32.6% 17.5%;
+    --accent-foreground: 210 40% 98%;
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 210 40% 98%;
+    --border: 217.2 32.6% 17.5%;
+    --input: 217.2 32.6% 17.5%;
+    --ring: 212.7 26.8% 83.9%;
+    --chart-1: 210 40% 98%;
+    --chart-2: 217.2 32.6% 17.5%;
+    --chart-3: 217.2 32.6% 17.5%;
+    --chart-4: 217.2 32.6% 17.5%;
+    --chart-5: 217.2 32.6% 17.5%;
+  }
+
+  .theme-green {
     --background: 120 42% 91%;
     --foreground: 120 25% 15%;
     --card: 120 42% 96%;
@@ -22,8 +77,6 @@ body {
     --muted-foreground: 120 25% 40%;
     --accent: 120 30% 85%;
     --accent-foreground: 120 25% 15%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 0 0% 98%;
     --border: 120 30% 80%;
     --input: 120 30% 87%;
     --ring: 120 61% 34%;
@@ -32,7 +85,106 @@ body {
     --chart-3: 120 30% 65%;
     --chart-4: 120 25% 75%;
     --chart-5: 120 20% 85%;
-    --radius: 0.5rem;
+  }
+
+  .theme-blue {
+    --background: 210 100% 92%;
+    --foreground: 220 25% 20%;
+    --card: 210 100% 97%;
+    --card-foreground: 220 25% 20%;
+    --popover: 210 100% 97%;
+    --popover-foreground: 220 25% 20%;
+    --primary: 217 91% 60%;
+    --primary-foreground: 210 100% 98%;
+    --secondary: 210 90% 85%;
+    --secondary-foreground: 220 25% 20%;
+    --muted: 210 90% 90%;
+    --muted-foreground: 220 20% 45%;
+    --accent: 210 90% 85%;
+    --accent-foreground: 220 25% 20%;
+    --border: 210 80% 80%;
+    --input: 210 80% 85%;
+    --ring: 217 91% 60%;
+    --chart-1: 217 91% 60%;
+    --chart-2: 217 71% 70%;
+    --chart-3: 217 61% 80%;
+    --chart-4: 217 51% 85%;
+    --chart-5: 217 41% 90%;
+  }
+
+  .theme-orange {
+    --background: 25 100% 92%;
+    --foreground: 20 30% 25%;
+    --card: 25 100% 97%;
+    --card-foreground: 20 30% 25%;
+    --popover: 25 100% 97%;
+    --popover-foreground: 20 30% 25%;
+    --primary: 25 95% 53%;
+    --primary-foreground: 20 100% 98%;
+    --secondary: 25 90% 85%;
+    --secondary-foreground: 20 30% 25%;
+    --muted: 25 90% 90%;
+    --muted-foreground: 20 25% 50%;
+    --accent: 25 90% 85%;
+    --accent-foreground: 20 30% 25%;
+    --border: 25 80% 80%;
+    --input: 25 80% 85%;
+    --ring: 25 95% 53%;
+    --chart-1: 25 95% 53%;
+    --chart-2: 25 85% 63%;
+    --chart-3: 25 75% 73%;
+    --chart-4: 25 65% 83%;
+    --chart-5: 25 55% 88%;
+  }
+
+  .theme-rose {
+    --background: 345 100% 92%;
+    --foreground: 340 20% 25%;
+    --card: 345 100% 97%;
+    --card-foreground: 340 20% 25%;
+    --popover: 345 100% 97%;
+    --popover-foreground: 340 20% 25%;
+    --primary: 340 95% 60%;
+    --primary-foreground: 340 100% 98%;
+    --secondary: 345 90% 85%;
+    --secondary-foreground: 340 20% 25%;
+    --muted: 345 90% 90%;
+    --muted-foreground: 340 15% 50%;
+    --accent: 345 90% 85%;
+    --accent-foreground: 340 20% 25%;
+    --border: 345 80% 80%;
+    --input: 345 80% 85%;
+    --ring: 340 95% 60%;
+    --chart-1: 340 95% 60%;
+    --chart-2: 340 85% 70%;
+    --chart-3: 340 75% 80%;
+    --chart-4: 340 65% 85%;
+    --chart-5: 340 55% 90%;
+  }
+
+  .theme-zinc {
+    --background: 240 10% 95%;
+    --foreground: 240 10% 3.9%;
+    --card: 240 10% 98%;
+    --card-foreground: 240 10% 3.9%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 240 10% 3.9%;
+    --primary: 240 5.9% 10%;
+    --primary-foreground: 0 0% 98%;
+    --secondary: 240 4.8% 95.9%;
+    --secondary-foreground: 240 5.9% 10%;
+    --muted: 240 4.8% 95.9%;
+    --muted-foreground: 240 3.8% 46.1%;
+    --accent: 240 4.8% 95.9%;
+    --accent-foreground: 240 5.9% 10%;
+    --border: 240 5.9% 90%;
+    --input: 240 5.9% 90%;
+    --ring: 240 5.9% 10%;
+    --chart-1: 240 5.9% 10%;
+    --chart-2: 240 4.8% 95.9%;
+    --chart-3: 240 4.8% 95.9%;
+    --chart-4: 240 4.8% 95.9%;
+    --chart-5: 240 4.8% 95.9%;
   }
 }
 

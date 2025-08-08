@@ -36,6 +36,18 @@ function PreviewPageContent() {
     fetchData();
   }, []);
 
+  useEffect(() => {
+    // Apply theme class to the body
+    if (profile?.theme) {
+      document.body.classList.forEach(c => {
+        if (c.startsWith('theme-')) {
+          document.body.classList.remove(c);
+        }
+      });
+      document.body.classList.add(`theme-${profile.theme}`);
+    }
+  }, [profile]);
+
   const filteredProducts = products.filter(
     (product) =>
       product.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
