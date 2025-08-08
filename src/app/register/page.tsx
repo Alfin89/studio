@@ -6,7 +6,7 @@ import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState, useActionState } from 'react';
+import { useState, useActionState, useEffect } from 'react';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -58,6 +58,16 @@ export default function RegisterPage() {
     },
     mode: 'onChange',
   });
+  
+  useEffect(() => {
+    if (profileState.success) {
+      router.push('/auth?redirectTo=/dashboard');
+    } else if (profileState.message) {
+      // Set error from the server action result
+      setError(profileState.message);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [profileState, router]);
 
   const isSubmitting = form.formState.isSubmitting || isPendingProfile;
 
@@ -72,14 +82,8 @@ export default function RegisterPage() {
         formData.append('userId', user.uid);
         formData.append('email', user.email!);
         
-        // This will be executed as a server action
-        const profileResult = await createProfileForNewUser(profileCreationInitialState, formData);
-
-        if (profileResult.success) {
-            router.push('/auth?redirectTo=/dashboard');
-        } else {
-            setError(profileResult.message || 'Failed to create your profile. Please contact support.');
-        }
+        // Correctly call the action dispatcher
+        createProfileAction(formData);
 
       } else {
         throw new Error("User was not created.");
