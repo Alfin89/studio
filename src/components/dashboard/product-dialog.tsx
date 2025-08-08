@@ -96,7 +96,7 @@ function AIDescriptionButton({ form }: { form: any }) {
       const formData = new FormData();
       formData.append('title', form.getValues('name'));
       formData.append('context', form.getValues('context'));
-      aiFormAction(formData);
+      formAction(formData);
     });
   }
 
@@ -148,7 +148,7 @@ function AIImageButton({ form }: { form: any }) {
     startTransition(() => {
       const formData = new FormData();
       formData.append('prompt', productName);
-      aiFormAction(formData);
+      formAction(formData);
     });
   }
 
