@@ -13,9 +13,10 @@ async function getUserId(): Promise<string | null> {
     if (authorization?.startsWith('Bearer ')) {
         const idToken = authorization.split('Bearer ')[1];
         try {
-            // Dynamically import firebase-admin ONLY when needed.
+            // Dynamically import firebase-admin and initialize it ONLY when needed.
             const { getAuth } = await import('firebase-admin/auth');
-            const { adminApp } = await import('./firebase-admin');
+            const { getAdminApp } = await import('./firebase-admin');
+            const adminApp = getAdminApp();
             const decodedToken = await getAuth(adminApp).verifyIdToken(idToken);
             return decodedToken.uid;
         } catch (error) {
@@ -32,8 +33,8 @@ async function getUserId(): Promise<string | null> {
 
 
 // Function to get all products for the current user.
-export async function getProducts(): Promise<Product[]> {
-  const userId = await getUserId();
+export async function getProducts(userIdOverride?: string): Promise<Product[]> {
+  const userId = userIdOverride || await getUserId();
   if (!userId) {
     console.log("No user ID found, cannot fetch products.");
     return [];
@@ -51,11 +52,11 @@ export async function getProducts(): Promise<Product[]> {
 }
 
 // Function to get the user profile for the current user.
-export async function getProfile(): Promise<Profile> {
-  const userId = await getUserId();
-  if (!userId) {
+export async function getProfile(userIdOverride?: string): Promise<Profile> {
+  const userId = userIdOverride || await getUserId();
+   if (!userId) {
     console.log("No user ID found, returning initial user profile.");
-    return initialUser;
+    return { ...initialUser, email: ''};
   }
 
   const profileDoc = doc(db, 'users', userId, 'profile');
@@ -64,14 +65,15 @@ export async function getProfile(): Promise<Profile> {
     if (profileSnapshot.exists()) {
       return profileSnapshot.data() as Profile;
     } else {
-        // If the profile doesn't exist for some reason, create it.
-        await setDoc(profileDoc, initialUser);
-        return initialUser;
+        // This case should ideally be handled by createProfileForNewUser
+        // but as a fallback, we return a default structure.
+        console.warn(`Profile not found for user ${userId}. Returning a default profile structure.`);
+        return { ...initialUser, email: 'user@example.com' };
     }
   } catch(e) {
      console.error("Failed to fetch profile, returning initial user.", e);
   }
-  return initialUser;
+  return { ...initialUser, email: ''};
 }
 
 // Function to update the user profile.

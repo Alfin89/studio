@@ -2,12 +2,11 @@
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 
-export async function middleware(request: NextRequest) {
+export function middleware(request: NextRequest) {
   const tokenCookie = request.cookies.get('firebaseIdToken');
-  const token = tokenCookie?.value;
   const { pathname } = request.nextUrl
 
-  const isTokenPresent = !!token;
+  const isTokenPresent = !!tokenCookie;
 
   if (pathname.startsWith('/dashboard') && !isTokenPresent) {
     const url = request.nextUrl.clone()
@@ -23,11 +22,11 @@ export async function middleware(request: NextRequest) {
      return NextResponse.redirect(url)
   }
 
-  // Add the user token to the request headers for server components
-  // This part is crucial for server components to be able to verify the user
+  // Add the user token to the request headers for server components.
+  // This is crucial for server components to be able to verify the user.
   const requestHeaders = new Headers(request.headers);
-  if (token) {
-    requestHeaders.set('Authorization', `Bearer ${token}`);
+  if (tokenCookie) {
+    requestHeaders.set('Authorization', `Bearer ${tokenCookie.value}`);
   }
 
   return NextResponse.next({
@@ -38,5 +37,8 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
+  // The matcher is crucial for Next.js to know which routes to apply the middleware on.
+  // We are protecting the dashboard and its sub-pages, and also handling redirection
+  // for already logged-in users trying to access login/register.
   matcher: ['/dashboard/:path*', '/login', '/register'],
 }

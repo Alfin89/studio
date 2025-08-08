@@ -5,21 +5,29 @@ const serviceAccount = process.env.FIREBASE_SERVICE_ACCOUNT_KEY
   ? JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_KEY)
   : undefined;
 
-if (!admin.apps.length) {
+// This function ensures that we only initialize the app once.
+export function getAdminApp() {
+    if (admin.apps.length > 0) {
+        return admin.apps[0]!;
+    }
+    
+    if (!serviceAccount) {
+        throw new Error('FIREBASE_SERVICE_ACCOUNT_KEY environment variable is not set.');
+    }
+
     try {
-        admin.initializeApp({
-            credential: admin.credential.cert(serviceAccount!),
+        return admin.initializeApp({
+            credential: admin.credential.cert(serviceAccount),
             projectId: 'affiliate-arsenal-jofm2',
         });
     } catch (e: any) {
+        // In some environments, like serverless functions, the app might be initialized
+        // in a different context. We check for the duplicate app error.
         if (e.code === 'app/duplicate-app') {
-            // This can happen in development with hot-reloading
-            console.warn('Firebase admin app already initialized.');
-        } else {
-             console.error('Firebase admin initialization error', e.stack);
+            console.warn('Firebase admin app already initialized in a different context.');
+            return admin.app();
         }
+        console.error('Firebase admin initialization error', e.stack);
+        throw e; // Rethrow the error if it's not a duplicate app error
     }
 }
-
-
-export const adminApp = admin.app();
