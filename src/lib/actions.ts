@@ -3,7 +3,7 @@
 
 import { generateProductDescription } from '@/ai/flows/generate-product-description';
 import { generateProductImage } from '@/ai/flows/generate-product-image';
-import { addProduct, updateProduct, deleteProduct, trackProductConversion, reorderProducts, updateProfile as dbUpdateProfile } from '@/lib/db';
+import { addProduct, updateProduct, deleteProduct, trackProductConversion, reorderProducts, updateProfile as dbUpdateProfile, createProfileForNewUser as dbCreateProfileForNewUser } from '@/lib/db';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import type { Profile } from './types';
@@ -254,4 +254,8 @@ export async function handleUpdateProfile(profileData: Omit<Profile, 'email'>) {
     }
 
     return result;
+}
+
+export async function createProfileForNewUser(user: { uid: string; email: string | null }): Promise<{ success: boolean; message: string }> {
+  return await dbCreateProfileForNewUser(user);
 }

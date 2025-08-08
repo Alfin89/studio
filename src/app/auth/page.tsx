@@ -4,7 +4,8 @@ import { onAuthStateChanged } from '@/lib/auth-client';
 import { setCookie } from 'cookies-next';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { getProfile, createProfileForNewUser } from '@/lib/db';
+import { getProfile } from '@/lib/db';
+import { createProfileForNewUser } from '@/lib/actions';
 
 // This component handles the token exchange and profile creation/verification.
 export default function AuthPage() {
