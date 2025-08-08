@@ -227,7 +227,6 @@ export function ProductsClient({ products: initialProducts }: { products: Produc
   const [selectedProduct, setSelectedProduct] = useState<Product | undefined>(undefined);
   const [productToDelete, setProductToDelete] = useState<string>('');
   const [reorderState, reorderAction, isReordering] = useActionState(handleReorderProducts, reorderInitialState);
-  const originalOrder = useRef<Product[]>([]);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -247,9 +246,6 @@ export function ProductsClient({ products: initialProducts }: { products: Produc
 
   const moveRow = useCallback((dragIndex: number, hoverIndex: number) => {
     setProducts((currentProducts) => {
-        if (originalOrder.current.length === 0) {
-            originalOrder.current = [...currentProducts];
-        }
         const newProducts = [...currentProducts];
         const [removed] = newProducts.splice(dragIndex, 1);
         newProducts.splice(hoverIndex, 0, removed);
@@ -258,17 +254,9 @@ export function ProductsClient({ products: initialProducts }: { products: Produc
   }, []);
 
   const handleSaveOrder = () => {
-    if (originalOrder.current.length > 0) {
-        const originalIds = originalOrder.current.map(p => p.id);
-        const newIds = products.map(p => p.id);
-
-        if (JSON.stringify(originalIds) !== JSON.stringify(newIds)) {
-            const formData = new FormData();
-            formData.append('productIds', newIds.join(','));
-            reorderAction(formData);
-        }
-        originalOrder.current = [];
-    }
+    const formData = new FormData();
+    formData.append('productIds', products.map(p => p.id).join(','));
+    reorderAction(formData);
   };
 
 
