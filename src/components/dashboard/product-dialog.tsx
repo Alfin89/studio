@@ -2,7 +2,6 @@
 'use client';
 
 import { useEffect, useState, useTransition, useActionState } from 'react';
-import { useFormStatus } from 'react-dom';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
@@ -50,8 +49,6 @@ type ProductFormValues = z.infer<typeof productFormSchema>;
 interface ProductDialogProps {
   product?: Product;
   children: React.ReactNode;
-  onProductAdded?: (newProduct: Product) => void;
-  onProductUpdated?: (updatedProduct: Product) => void;
 }
 
 const aiInitialState = {
@@ -72,6 +69,7 @@ function AISubmitButton({ form }: { form: any }) {
   const { toast } = useToast();
   
   useEffect(() => {
+    if (aiState.message === '') return;
     if (aiState.success && aiState.description) {
       form.setValue('description', aiState.description, { shouldValidate: true });
       toast({
@@ -108,7 +106,7 @@ function AISubmitButton({ form }: { form: any }) {
   );
 }
 
-export function ProductDialog({ product, children, onProductAdded, onProductUpdated }: ProductDialogProps) {
+export function ProductDialog({ product, children }: ProductDialogProps) {
   const [open, setOpen] = useState(false);
   const { toast } = useToast();
   
@@ -128,20 +126,13 @@ export function ProductDialog({ product, children, onProductAdded, onProductUpda
 
    useEffect(() => {
     if (submitState.message === '') return;
-    if (submitState.success && submitState.product) {
+    if (submitState.success) {
       toast({
         title: product ? 'Product Updated!' : 'Product Added!',
         description: submitState.message,
       });
-      
-      if(product && onProductUpdated) {
-        onProductUpdated(submitState.product);
-      } else if (onProductAdded) {
-        onProductAdded(submitState.product);
-      }
-
       setOpen(false);
-    } else if (!submitState.success && submitState.message) {
+    } else {
        toast({
         variant: 'destructive',
         title: 'Error',

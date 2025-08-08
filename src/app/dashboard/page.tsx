@@ -24,7 +24,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { ProductDialog } from '@/components/dashboard/product-dialog';
 import { getProducts } from '@/lib/db';
-import { useEffect, useState, useActionState, useTransition } from 'react';
+import { useEffect, useState, useActionState } from 'react';
 import type { Product } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -38,7 +38,7 @@ const deleteInitialState = {
   message: '',
 }
 
-function DeleteConfirmationDialog({ productId, onProductDeleted }: { productId: string, onProductDeleted: (id: string) => void }) {
+function DeleteConfirmationDialog({ productId }: { productId: string }) {
   const { toast } = useToast();
   const [state, formAction, isPending] = useActionState(handleDeleteProduct, deleteInitialState);
 
@@ -49,7 +49,6 @@ function DeleteConfirmationDialog({ productId, onProductDeleted }: { productId: 
         title: "Success",
         description: state.message,
       });
-      onProductDeleted(productId);
     } else {
        toast({
         variant: 'destructive',
@@ -102,10 +101,6 @@ export default function DashboardProductsPage() {
       .then(setProducts)
       .finally(() => setLoading(false));
   }, []);
-
-  const handleProductDeleted = (productId: string) => {
-    setProducts(prev => prev.filter(p => p.id !== productId));
-  }
   
   if (loading) {
     return (
@@ -159,7 +154,7 @@ export default function DashboardProductsPage() {
               Manage your products and view their performance.
             </CardDescription>
           </div>
-          <ProductDialog onProductAdded={(newProduct) => setProducts(prev => [newProduct, ...prev])}>
+          <ProductDialog>
             <Button>Add Product</Button>
           </ProductDialog>
         </div>
@@ -211,18 +206,13 @@ export default function DashboardProductsPage() {
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
                       <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                       <ProductDialog 
-                          product={product} 
-                          onProductUpdated={(updatedProduct) => 
-                            setProducts(prev => prev.map(p => p.id === updatedProduct.id ? updatedProduct : p))
-                          }
-                        >
+                       <ProductDialog product={product}>
                           <button className="relative flex cursor-default select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none transition-colors focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50 w-full text-left">
                             Edit
                           </button>
                         </ProductDialog>
                       <DropdownMenuSeparator />
-                      <DeleteConfirmationDialog productId={product.id} onProductDeleted={handleProductDeleted} />
+                      <DeleteConfirmationDialog productId={product.id} />
                     </DropdownMenuContent>
                   </DropdownMenu>
                 </TableCell>
