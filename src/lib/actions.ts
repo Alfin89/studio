@@ -3,31 +3,29 @@
 
 import { generateProductDescription } from '@/ai/flows/generate-product-description';
 import { addProduct, updateProduct, deleteProduct, trackProductClick, trackProductConversion } from '@/lib/db';
-import type { Product } from '@/lib/types';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 
 const generateDescriptionSchema = z.object({
-  title: z.string().min(1, { message: 'Title is required.' }),
+  title: z.string().min(1, { message: 'Title is required to generate a description.' }),
   context: z.string().optional(),
 });
 
 export async function handleGenerateDescription(prevState: any, formData: FormData) {
-  try {
-    const rawData = {
-        title: formData.get('title'),
-        context: formData.get('context') || '',
-    };
-    const validatedFields = generateDescriptionSchema.safeParse(rawData);
-    
-    if (!validatedFields.success) {
-      return {
-        success: false,
-        description: null,
-        message: 'Title is required to generate a description.',
-      };
-    }
+  const validatedFields = generateDescriptionSchema.safeParse({
+    title: formData.get('title'),
+    context: formData.get('context'),
+  });
 
+  if (!validatedFields.success) {
+    return {
+      success: false,
+      description: null,
+      message: validatedFields.error.flatten().fieldErrors.title?.[0] || 'Invalid input.',
+    };
+  }
+  
+  try {
     const result = await generateProductDescription(validatedFields.data);
     return {
       success: true,
@@ -35,14 +33,10 @@ export async function handleGenerateDescription(prevState: any, formData: FormDa
       message: 'Description generated successfully.',
     };
   } catch (error: any) {
-    let errorMessage = 'An unexpected error occurred during AI generation.';
-    if (error.message) {
-      errorMessage = error.message;
-    }
     return {
       success: false,
       description: null,
-      message: errorMessage,
+      message: error.message || 'An unexpected error occurred during AI generation.',
     };
   }
 }
@@ -62,36 +56,32 @@ const productFormSchema = z.object({
 
 
 export async function handleProductSubmit(prevState: any, formData: FormData) {
-  try {
-    const rawData = Object.fromEntries(formData.entries());
-    const validatedFields = productFormSchema.safeParse(rawData);
+  const validatedFields = productFormSchema.safeParse(Object.fromEntries(formData.entries()));
 
-    if (!validatedFields.success) {
-      return {
-        errors: validatedFields.error.flatten().fieldErrors,
-        message: 'Validation Error.',
-        success: false,
-      };
-    }
+  if (!validatedFields.success) {
+    // A bit of a hack to get a user-friendly error message, but it works.
+    const firstError = Object.values(validatedFields.error.flatten().fieldErrors)[0]?.[0];
+    return {
+      message: firstError || 'Validation Error.',
+      success: false,
+    };
+  }
     
-    const { id, ...productData } = validatedFields.data;
+  const { id, ...productData } = validatedFields.data;
 
-    let result;
-    if (id) {
-       result = await updateProduct({ id, ...productData });
-    } else {
-       result = await addProduct(productData);
-    }
+  try {
+    const result = id 
+      ? await updateProduct({ id, ...productData }) 
+      : await addProduct(productData);
     
     if (result.success) {
       revalidatePath('/dashboard');
       revalidatePath('/dashboard/analytics');
       revalidatePath('/preview');
-      return { success: true, message: result.message, product: result.product };
+      return { success: true, message: result.message };
     } else {
       return { success: false, message: result.message };
     }
-
   } catch (error) {
     console.error(error);
     return { success: false, message: 'An unexpected error occurred while saving the product.' };
@@ -103,66 +93,65 @@ const deleteProductSchema = z.object({
 });
 
 export async function handleDeleteProduct(prevState: any, formData: FormData) {
-    const validatedFields = deleteProductSchema.safeParse({
-      productId: formData.get('productId'),
-    });
+  const validatedFields = deleteProductSchema.safeParse({
+    productId: formData.get('productId'),
+  });
 
-    if (!validatedFields.success) {
-        return { success: false, message: "Product ID is required." };
-    }
+  if (!validatedFields.success) {
+      return { success: false, message: "Product ID is required." };
+  }
 
-    const { productId } = validatedFields.data;
+  const { productId } = validatedFields.data;
     
-    try {
-        const result = await deleteProduct(productId);
-        if(result.success) {
-            revalidatePath('/dashboard');
-            revalidatePath('/dashboard/analytics');
-            revalidatePath('/preview');
-            return { success: true, message: "Product deleted successfully." };
-        }
-        return { success: false, message: result.message };
-    } catch(error) {
-        console.error("Error in server action:", error);
-        return { success: false, message: "An unexpected error occurred during deletion." };
+  try {
+    const result = await deleteProduct(productId);
+    if(result.success) {
+      revalidatePath('/dashboard');
+      revalidatePath('/dashboard/analytics');
+      revalidatePath('/preview');
+      return { success: true, message: "Product deleted successfully." };
     }
+    return { success: false, message: result.message };
+  } catch(error) {
+    console.error("Error deleting product:", error);
+    return { success: false, message: "An unexpected error occurred during deletion." };
+  }
 }
 
 export async function handleProductClick(productId: string) {
-  'use server';
   try {
     await trackProductClick(productId);
     revalidatePath('/dashboard/analytics');
   } catch (error) {
-    console.error("Failed to track product click:", error);
     // This is a fire-and-forget action, but we still log the error.
+    console.error("Failed to track product click:", error);
   }
 }
 
 const trackConversionSchema = z.object({
-    productId: z.string().min(1, { message: "Product ID is required." }),
+  productId: z.string().min(1, { message: "Product ID is required." }),
 });
 
 export async function handleTrackConversion(prevState: any, formData: FormData) {
-    const validatedFields = trackConversionSchema.safeParse({
-        productId: formData.get('productId'),
-    });
+  const validatedFields = trackConversionSchema.safeParse({
+      productId: formData.get('productId'),
+  });
 
-    if (!validatedFields.success) {
-        return { success: false, message: "Product ID is required." };
-    }
+  if (!validatedFields.success) {
+      return { success: false, message: "Product ID is required." };
+  }
 
-    const { productId } = validatedFields.data;
+  const { productId } = validatedFields.data;
     
-    try {
-        const result = await trackProductConversion(productId);
-        if(result.success) {
-            revalidatePath('/dashboard/analytics');
-            return { success: true, message: "Conversion tracked successfully." };
-        }
-        return { success: false, message: result.message };
-    } catch(error) {
-        console.error("Error in server action:", error);
-        return { success: false, message: "An unexpected error occurred." };
+  try {
+    const result = await trackProductConversion(productId);
+    if(result.success) {
+      revalidatePath('/dashboard/analytics');
+      return { success: true, message: "Conversion tracked successfully." };
     }
+    return { success: false, message: result.message };
+  } catch(error) {
+    console.error("Error tracking conversion:", error);
+    return { success: false, message: "An unexpected error occurred." };
+  }
 }
