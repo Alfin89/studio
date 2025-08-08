@@ -6,8 +6,6 @@ import { generateProductImage } from '@/ai/flows/generate-product-image';
 import { addProduct, updateProduct, deleteProduct, trackProductConversion, reorderProducts, updateProfile as dbUpdateProfile } from '@/lib/db';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
-import { getAdminApp } from './firebase-admin';
-import { getFirestore } from 'firebase-admin/firestore';
 import type { Profile } from './types';
 
 
@@ -210,36 +208,6 @@ export async function handleTrackConversion(prevState: any, formData: FormData) 
     return { success: false, message: "An unexpected error occurred." };
   }
 }
-
-
-export async function createProfileForNewUser(userId: string, email: string) {
-    if (!userId || !email) {
-        throw new Error('User ID and email are required to create a profile.');
-    }
-    
-    try {
-        const adminApp = getAdminApp();
-        const adminDb = getFirestore(adminApp);
-        const profileRef = adminDb.collection('users').doc(userId);
-
-        const newProfile: Profile = {
-            name: 'Your Name Here',
-            bio: 'Welcome to my curated collection of favorite products! These are the tools and gadgets I use and recommend.',
-            avatarUrl: 'https://placehold.co/128x128.png',
-            email: email,
-            socials: {
-                twitter: '',
-                instagram: '',
-                youtube: '',
-            },
-        };
-        await profileRef.set(newProfile);
-    } catch (error) {
-        console.error("Error creating user profile with Admin SDK:", error);
-        throw new Error('Failed to create user profile in database.');
-    }
-}
-
 
 const updateProfileSchema = z.object({
   name: z.string().min(2, { message: 'Name must be at least 2 characters.' }),

@@ -26,10 +26,13 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { createUserWithEmailAndPassword } from '@/lib/auth';
-import { createProfileForNewUser } from '@/lib/actions';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { AlertCircle } from 'lucide-react';
 import { ArsenalLogo } from '@/components/icons';
+import { doc, setDoc } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
+import type { Profile } from '@/lib/types';
+
 
 const registerFormSchema = z.object({
   email: z.string().email({ message: 'Please enter a valid email address.' }),
@@ -64,13 +67,23 @@ export default function RegisterPage() {
       const user = userCredential.user;
 
       if (user) {
-        // Step 2: Create user profile document in Firestore via Server Action
-        await createProfileForNewUser(user.uid, user.email!);
+        // Step 2: Create user profile document in Firestore on the client
+        const newProfile: Profile = {
+            name: 'Your Name Here',
+            bio: 'Welcome to my curated collection of favorite products! These are the tools and gadgets I use and recommend.',
+            avatarUrl: 'https://placehold.co/128x128.png',
+            email: user.email!,
+            socials: {
+                twitter: '',
+                instagram: '',
+                youtube: '',
+            },
+        };
+        await setDoc(doc(db, "users", user.uid), newProfile);
 
         // Step 3: Redirect to the auth handler page to set the cookie
         router.push('/auth?redirectTo=/dashboard');
       } else {
-        // This case should ideally not happen if createUserWithEmailAndPassword succeeds
         throw new Error("User creation failed unexpectedly.");
       }
 
@@ -81,11 +94,11 @@ export default function RegisterPage() {
       } else if (error.code === 'auth/weak-password') {
         errorMessage = 'The password is too weak. Please use a stronger password.';
       } else if (error.message) {
-        // Capture errors thrown from our server action
         errorMessage = error.message;
       }
       setError(errorMessage);
-      setIsSubmitting(false);
+    } finally {
+        setIsSubmitting(false);
     }
   }
 
