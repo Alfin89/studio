@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useActionState } from 'react';
 import {
   Bar,
   BarChart,
@@ -26,7 +26,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { DollarSign, Link, Package, Users } from 'lucide-react';
+import { DollarSign, Link, Package, Users, PlusCircle } from 'lucide-react';
 import { getProducts } from '@/lib/db';
 import type { Product } from '@/lib/types';
 import {
@@ -35,6 +35,10 @@ import {
   ChartConfig,
 } from '@/components/ui/chart';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Button } from '@/components/ui/button';
+import { handleTrackConversion } from '@/lib/actions';
+import { useToast } from '@/hooks/use-toast';
+
 
 const chartConfig = {
   clicks: {
@@ -42,6 +46,49 @@ const chartConfig = {
     color: 'hsl(var(--chart-1))',
   },
 } satisfies ChartConfig;
+
+const conversionInitialState = {
+  success: false,
+  message: '',
+};
+
+function TrackConversionButton({ productId }: { productId: string }) {
+  const { toast } = useToast();
+  const [state, formAction, isPending] = useActionState(handleTrackConversion, conversionInitialState);
+
+  useEffect(() => {
+    if (state.message) {
+      if (state.success) {
+        toast({
+          title: "Success",
+          description: state.message,
+        });
+      } else {
+        toast({
+          variant: 'destructive',
+          title: "Error",
+          description: state.message,
+        });
+      }
+    }
+  }, [state, toast]);
+
+  return (
+    <form action={formAction}>
+      <input type="hidden" name="productId" value={productId} />
+      <Button
+        size="sm"
+        variant="outline"
+        type="submit"
+        disabled={isPending}
+        className="h-8 w-8 p-0"
+      >
+        <span className="sr-only">Track Conversion</span>
+        <PlusCircle className="h-4 w-4" />
+      </Button>
+    </form>
+  )
+}
 
 export default function AnalyticsPage() {
   const [products, setProducts] = useState<Product[]>([]);
@@ -205,6 +252,7 @@ export default function AnalyticsPage() {
                   <TableHead className="text-right">Clicks</TableHead>
                   <TableHead className="text-right">Conv.</TableHead>
                   <TableHead className="text-right">Rate</TableHead>
+                  <TableHead className="text-center w-[50px]">Track</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -229,6 +277,9 @@ export default function AnalyticsPage() {
                         <TableCell className="text-right">
                           {conversionRate.toFixed(2)}%
                         </TableCell>
+                        <TableCell className="text-center">
+                           <TrackConversionButton productId={product.id} />
+                        </TableCell>
                       </TableRow>
                     );
                   })}
@@ -240,4 +291,3 @@ export default function AnalyticsPage() {
     </div>
   );
 }
-

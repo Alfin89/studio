@@ -147,3 +147,18 @@ export async function trackProductClick(productId: string) {
     // We don't return a value as this is a fire-and-forget operation from the client
   }
 }
+
+
+// Function to track a product conversion
+export async function trackProductConversion(productId: string): Promise<{ success: boolean; message: string }> {
+  try {
+    const productRef = doc(db, 'products', productId);
+    await updateDoc(productRef, {
+      conversions: increment(1),
+    });
+    return { success: true, message: 'Conversion tracked.' };
+  } catch (error) {
+    console.error('Error tracking conversion:', error);
+    return { success: false, message: 'Failed to track conversion.' };
+  }
+}

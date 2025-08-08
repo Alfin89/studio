@@ -2,7 +2,7 @@
 'use server';
 
 import { generateProductDescription } from '@/ai/flows/generate-product-description';
-import { addProduct, updateProduct, deleteProduct, trackProductClick } from '@/lib/db';
+import { addProduct, updateProduct, deleteProduct, trackProductClick, trackProductConversion } from '@/lib/db';
 import type { Product } from '@/lib/types';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
@@ -137,4 +137,32 @@ export async function handleProductClick(productId: string) {
     console.error("Failed to track product click:", error);
     // This is a fire-and-forget action, but we still log the error.
   }
+}
+
+const trackConversionSchema = z.object({
+    productId: z.string().min(1, { message: "Product ID is required." }),
+});
+
+export async function handleTrackConversion(prevState: any, formData: FormData) {
+    const validatedFields = trackConversionSchema.safeParse({
+        productId: formData.get('productId'),
+    });
+
+    if (!validatedFields.success) {
+        return { success: false, message: "Product ID is required." };
+    }
+
+    const { productId } = validatedFields.data;
+    
+    try {
+        const result = await trackProductConversion(productId);
+        if(result.success) {
+            revalidatePath('/dashboard/analytics');
+            return { success: true, message: "Conversion tracked successfully." };
+        }
+        return { success: false, message: result.message };
+    } catch(error) {
+        console.error("Error in server action:", error);
+        return { success: false, message: "An unexpected error occurred." };
+    }
 }
