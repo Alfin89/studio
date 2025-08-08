@@ -1,3 +1,4 @@
+
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 import { getAdminApp } from './lib/firebase-admin';
@@ -18,6 +19,9 @@ async function verifyAuth(request: NextRequest) {
         return decodedToken;
     } catch (error) {
         console.error('Error verifying token in middleware:', error);
+        // If token is invalid, clear the cookie
+        const response = NextResponse.next();
+        response.cookies.set('idToken', '', { maxAge: -1 });
         return null;
     }
 }
@@ -31,18 +35,13 @@ export async function middleware(request: NextRequest) {
     if (isDashboardPage && !user) {
         const loginUrl = new URL('/login', request.url);
         loginUrl.searchParams.set('redirect', request.nextUrl.pathname);
-        return NextResponse.redirect(loginUrl);
+        const response = NextResponse.redirect(loginUrl);
+        response.cookies.set('idToken', '', { maxAge: -1 });
+        return response;
     }
 
     if (isAuthPage && user) {
         return NextResponse.redirect(new URL('/dashboard', request.url));
-    }
-    
-    // If the token verification failed, we should clear the cookie and redirect to login
-    if (isDashboardPage && !user) {
-        const response = NextResponse.redirect(new URL('/login', request.url));
-        response.cookies.set('idToken', '', { maxAge: -1 });
-        return response;
     }
 
     return NextResponse.next();
