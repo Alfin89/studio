@@ -1,37 +1,21 @@
 
-'use server';
+'use client'; // This file is used by client components, so it should not be 'use server'
 
 import { collection, getDocs, doc, getDoc, setDoc, runTransaction, deleteDoc, updateDoc, increment, addDoc, writeBatch, query, orderBy } from 'firebase/firestore';
-import { db } from './firebase';
+import { db, auth } from './firebase'; // Import auth directly from firebase
 import type { Product, Profile } from './types';
 import { initialUser, initialProducts } from './data';
-import { getAuth } from 'firebase/auth';
-import { getAdminApp } from './firebase-admin';
 
 
-async function getUserIdFromServer(): Promise<string | null> {
-    // This is a placeholder for a real server-side session management.
-    // In a real app, you would get the user from a verified token or session cookie.
-    // For now, we will assume no user is logged in on the server unless a
-    // mechanism is implemented to verify the user's session from a request.
-    return null; 
-}
-
-
-export async function getUserId(): Promise<string | null> {
-    // Attempt to get user from client-side auth if available
-    // This will only work in client components or client-side initiated server actions.
-    try {
-        const clientAuth = getAuth();
-        if (clientAuth.currentUser) {
-            return clientAuth.currentUser.uid;
-        }
-    } catch(e) {
-        // Fails on server, which is expected.
-    }
-    
-    // Fallback for server-side only contexts
-    return await getUserIdFromServer();
+async function getUserId(): Promise<string | null> {
+    // This is the correct way to get the user on the client side.
+    // It will return null on the server, which is expected for server-only operations.
+    return new Promise((resolve) => {
+        const unsubscribe = auth.onAuthStateChanged(user => {
+            unsubscribe();
+            resolve(user ? user.uid : null);
+        });
+    });
 }
 
 
@@ -77,6 +61,45 @@ export async function getProfile(userId?: string): Promise<Profile | null> {
      return null;
   }
 }
+
+// Function to create a profile for a new user. This is NOT a server action.
+export async function createProfileForNewUser(
+  user: { uid: string; email: string | null }
+): Promise<{ success: boolean; message: string }> {
+   // No need to call getUserId() here, we already have the uid.
+  if (!user.uid) {
+     return { success: false, message: 'User ID is required to create a profile.' };
+  }
+
+  try {
+    const profileRef = doc(db, 'users', user.uid);
+    
+    // Create profile document
+    const newProfile: Profile = {
+      ...initialUser,
+      email: user.email || '',
+    };
+    await setDoc(profileRef, newProfile);
+
+    // Add initial products
+    const productsRef = collection(db, 'users', user.uid, 'products');
+    const batch = writeBatch(db);
+    initialProducts.forEach((product) => {
+      const newProductRef = doc(productsRef);
+      batch.set(newProductRef, product);
+    });
+    await batch.commit();
+
+    return { success: true, message: 'Profile created successfully.' };
+  } catch (error) {
+    console.error('Error creating profile and initial data:', error);
+    return { success: false, message: 'Failed to initialize user profile.' };
+  }
+}
+
+
+// The following functions are used in Server Actions, so they need getUserId()
+// but the file itself doesn't need to be 'use server'.
 
 // Function to update the user profile.
 export async function updateProfile(profile: Omit<Profile, 'email'>): Promise<{ success: boolean; message: string }> {
@@ -238,34 +261,5 @@ export async function trackProductConversion(productId: string): Promise<{ succe
   } catch (error) {
     console.error('Error tracking conversion:', error);
     return { success: false, message: 'Failed to track conversion.' };
-  }
-}
-
-export async function createProfileForNewUser(
-  user: { uid: string; email: string | null }
-): Promise<{ success: boolean; message: string }> {
-  try {
-    const profileRef = doc(db, 'users', user.uid);
-    
-    // Create profile document
-    const newProfile: Profile = {
-      ...initialUser,
-      email: user.email || '',
-    };
-    await setDoc(profileRef, newProfile);
-
-    // Add initial products
-    const productsRef = collection(db, 'users', user.uid, 'products');
-    const batch = writeBatch(db);
-    initialProducts.forEach((product) => {
-      const newProductRef = doc(productsRef);
-      batch.set(newProductRef, product);
-    });
-    await batch.commit();
-
-    return { success: true, message: 'Profile created successfully.' };
-  } catch (error) {
-    console.error('Error creating profile and initial data:', error);
-    return { success: false, message: 'Failed to initialize user profile.' };
   }
 }
