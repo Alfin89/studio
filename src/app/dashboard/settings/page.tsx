@@ -34,8 +34,6 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 
-const themes = ["zinc", "rose", "blue", "green", "orange"] as const;
-
 const profileFormSchema = z.object({
   name: z.string().min(2, {
     message: 'Name must be at least 2 characters.',
@@ -49,7 +47,6 @@ const profileFormSchema = z.object({
     instagram: z.string().url().optional().or(z.literal('')),
     youtube: z.string().url().optional().or(z.literal('')),
   }),
-  theme: z.enum(themes).optional().default('green'),
 });
 
 type ProfileFormValues = z.infer<typeof profileFormSchema>;
@@ -66,7 +63,6 @@ export default function SettingsPage() {
       bio: '',
       avatarUrl: '',
       socials: { twitter: '', instagram: '', youtube: '' },
-      theme: 'green'
     },
     mode: 'onChange',
   });
@@ -87,10 +83,6 @@ export default function SettingsPage() {
         description: 'Your profile information has been saved.',
       });
       router.refresh();
-       // Manually apply theme to the html element for instant preview
-      document.documentElement.className = '';
-      document.documentElement.classList.add(`theme-${data.theme}`);
-
     } else {
       toast({
         variant: 'destructive',
@@ -116,15 +108,6 @@ export default function SettingsPage() {
           <CardFooter>
             <Skeleton className="h-10 w-24" />
           </CardFooter>
-        </Card>
-         <Card>
-          <CardHeader>
-            <Skeleton className="h-8 w-32" />
-            <Skeleton className="h-4 w-full max-w-md" />
-          </CardHeader>
-          <CardContent>
-             <Skeleton className="h-24 w-full" />
-          </CardContent>
         </Card>
       </div>
     );
@@ -225,61 +208,6 @@ export default function SettingsPage() {
                   </FormItem>
                 )}
               />
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle>Theme</CardTitle>
-            <CardDescription>
-              Select a color theme for your public showcase page.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <FormField
-              control={form.control}
-              name="theme"
-              render={({ field }) => (
-                <FormItem className="space-y-1">
-                  <FormLabel>Color</FormLabel>
-                  <FormDescription>
-                    Select a color for your showcase.
-                  </FormDescription>
-                  <FormMessage />
-                  <RadioGroup
-                    onValueChange={(value) => {
-                      field.onChange(value);
-                      document.documentElement.className = '';
-                      document.documentElement.classList.add(`theme-${value}`);
-                    }}
-                    value={field.value}
-                    defaultValue={field.value}
-                    className="grid max-w-md grid-cols-2 gap-8 pt-2 md:grid-cols-3 lg:grid-cols-5"
-                  >
-                    {themes.map((theme) => (
-                      <FormItem key={theme} className="flex items-center space-x-3 space-y-0">
-                        <FormControl>
-                          <RadioGroupItem value={theme} id={theme} className="peer sr-only" />
-                        </FormControl>
-                        <Label
-                          htmlFor={theme}
-                           className={cn(
-                            "flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary"
-                          )}
-                        >
-                          <span
-                            className={cn("w-6 h-6 rounded-full", `bg-${theme}-500`)}
-                            style={{
-                              backgroundColor: `hsl(var(--theme-primary, var(--primary)))`
-                            }}
-                          />
-                          <span className="mt-2 capitalize">{theme}</span>
-                        </Label>
-                      </FormItem>
-                    ))}
-                  </RadioGroup>
-                </FormItem>
-              )}
-            />
           </CardContent>
         </Card>
         <div className="flex justify-start">
