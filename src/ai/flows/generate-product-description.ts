@@ -40,15 +40,15 @@ const prompt = ai.definePrompt({
   name: 'generateProductDescriptionPrompt',
   input: {schema: GenerateProductDescriptionInputSchema},
   output: {schema: GenerateProductDescriptionOutputSchema},
-  prompt: `You are an expert copywriter specializing in writing compelling product descriptions for affiliate marketing.
+  prompt: `Anda adalah seorang copywriter ahli yang berspesialisasi dalam menulis deskripsi produk yang menarik untuk pemasaran afiliasi.
 
-  Given the product title and context, generate a product description that is engaging, informative, and persuasive.
-  The description should highlight the key features and benefits of the product, and encourage potential customers to make a purchase.
+Berdasarkan judul dan konteks produk yang diberikan, buat deskripsi produk dalam **Bahasa Indonesia** yang menarik, informatif, dan persuasif.
+Deskripsi harus menyoroti fitur-fitur utama dan manfaat produk, serta mendorong calon pelanggan untuk melakukan pembelian.
 
-  Title: {{{title}}}
-  Context: {{{context}}}
+Judul: {{{title}}}
+Konteks: {{{context}}}
 
-  Description:`, // Ensure this is named 'prompt', and that it's a string.
+Deskripsi:`,
 });
 
 const generateProductDescriptionFlow = ai.defineFlow(
