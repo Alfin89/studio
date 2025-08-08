@@ -7,7 +7,6 @@ import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
-import { doc, setDoc } from 'firebase/firestore';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -29,9 +28,9 @@ import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { AlertCircle, Loader2 } from 'lucide-react';
-import { createUserWithEmailAndPassword, auth } from '@/lib/auth-client';
-import { handleAuthAction } from '@/lib/actions';
+import { createUserWithEmailAndPassword } from '@/lib/auth-client';
 import { ArsenalLogo } from '@/components/icons';
+import { createProfileForNewUser } from '@/lib/db';
 
 const registerFormSchema = z.object({
   email: z.string().email({
@@ -66,13 +65,13 @@ export default function RegisterPage() {
         const user = userCredential.user;
         
         if (user) {
-            const result = await handleAuthAction({ uid: user.uid, email: user.email });
+            const result = await createProfileForNewUser({ uid: user.uid, email: user.email });
             if (result.success) {
                 toast({
                     title: 'Registration Successful',
                     description: "Welcome! You're being redirected to your dashboard.",
                 });
-                router.push('/dashboard');
+                router.push('/auth');
             } else {
                 setError(result.message);
             }
