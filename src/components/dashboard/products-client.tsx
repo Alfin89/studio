@@ -36,6 +36,7 @@ import {
 import { cn } from '@/lib/utils';
 import { getProducts } from '@/lib/db';
 import { Skeleton } from '@/components/ui/skeleton';
+import { onAuthStateChanged } from '@/lib/auth-client';
 
 
 const deleteInitialState = {
@@ -231,6 +232,7 @@ function DraggableRow({ product, index, moveRow, onEdit, onDelete, onDropRow }: 
 export function ProductsClient() {
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
+  const [userId, setUserId] = useState<string | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<Product | undefined>(undefined);
@@ -240,10 +242,10 @@ export function ProductsClient() {
 
   const originalOrder = useRef<Product[]>([]);
 
-  const fetchProducts = useCallback(async () => {
+  const fetchProducts = useCallback(async (uid: string) => {
     setLoading(true);
     try {
-      const fetchedProducts = await getProducts();
+      const fetchedProducts = await getProducts(uid);
       setProducts(fetchedProducts);
       originalOrder.current = fetchedProducts;
     } catch (error) {
@@ -254,7 +256,17 @@ export function ProductsClient() {
   }, [toast]);
   
   useEffect(() => {
-    fetchProducts();
+    const unsubscribe = onAuthStateChanged((user) => {
+      if (user) {
+        setUserId(user.uid);
+        fetchProducts(user.uid);
+      } else {
+        setUserId(null);
+        setProducts([]);
+        setLoading(false);
+      }
+    });
+    return () => unsubscribe();
   }, [fetchProducts]);
 
 
@@ -307,8 +319,8 @@ export function ProductsClient() {
 
   const handleDialogChange = (open: boolean) => {
     setDialogOpen(open);
-    if (!open) {
-      fetchProducts();
+    if (!open && userId) {
+      fetchProducts(userId);
     }
   }
   
@@ -413,12 +425,12 @@ export function ProductsClient() {
         open={dialogOpen}
         onOpenChange={handleDialogChange}
       />
-      {productToDelete && (
+      {productToDelete && userId && (
         <DeleteConfirmationDialog
           productId={productToDelete}
           open={deleteDialogOpen}
           onOpenChange={setDeleteDialogOpen}
-          onSuccess={fetchProducts}
+          onSuccess={() => fetchProducts(userId)}
         />
       )}
     </>

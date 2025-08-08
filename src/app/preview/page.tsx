@@ -3,7 +3,7 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { getProducts, getProfile, getUserId } from '@/lib/db';
+import { getProducts, getProfile } from '@/lib/db';
 import { ProductCard } from '@/components/preview/product-card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -11,6 +11,8 @@ import { Input } from '@/components/ui/input';
 import { Instagram, Search, Twitter, Youtube } from 'lucide-react';
 import type { Product, Profile } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
+import { onAuthStateChanged } from '@/lib/auth-client';
+import { ArsenalLogo } from '@/components/icons';
 
 function PreviewPageContent() {
   const [searchQuery, setSearchQuery] = useState('');
@@ -20,25 +22,33 @@ function PreviewPageContent() {
   const [userId, setUserId] = useState<string | null>(null);
 
   useEffect(() => {
-    async function fetchData() {
-      try {
-        const currentUserId = await getUserId();
-        setUserId(currentUserId);
-        if (currentUserId) {
-            const [profileData, productsData] = await Promise.all([
-            getProfile(currentUserId),
-            getProducts(currentUserId)
-            ]);
-            setProfile(profileData);
-            setProducts(productsData);
+    const unsubscribe = onAuthStateChanged(async (user) => {
+      setLoading(true);
+      if (user) {
+        setUserId(user.uid);
+        try {
+          const [profileData, productsData] = await Promise.all([
+            getProfile(user.uid),
+            getProducts(user.uid),
+          ]);
+          setProfile(profileData);
+          setProducts(productsData);
+        } catch (error) {
+          console.error('Failed to fetch data:', error);
+          setProfile(null);
+          setProducts([]);
+        } finally {
+          setLoading(false);
         }
-      } catch (error) {
-        console.error("Failed to fetch data:", error);
-      } finally {
+      } else {
+        setUserId(null);
+        setProfile(null);
+        setProducts([]);
         setLoading(false);
       }
-    }
-    fetchData();
+    });
+
+    return () => unsubscribe();
   }, []);
 
   const filteredProducts = products.filter(
@@ -68,7 +78,18 @@ function PreviewPageContent() {
   }
 
   if (!profile) {
-    return <div>Please log in to see your preview.</div>
+    return (
+         <div className="flex flex-col min-h-screen items-center justify-center text-center p-4">
+            <ArsenalLogo className="w-16 h-16 text-muted-foreground mb-4" />
+            <h1 className="text-2xl font-bold text-foreground mb-2">Please log in</h1>
+            <p className="text-muted-foreground mb-6">
+                You need to be logged in to view your personal showcase preview.
+            </p>
+            <Button asChild>
+                <Link href="/login">Go to Login</Link>
+            </Button>
+        </div>
+    );
   }
 
   return (

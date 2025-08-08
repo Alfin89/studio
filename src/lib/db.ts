@@ -2,30 +2,16 @@
 'use client'; // This file is used by client components, so it should not be 'use server'
 
 import { collection, getDocs, doc, getDoc, setDoc, runTransaction, deleteDoc, updateDoc, increment, addDoc, writeBatch, query, orderBy } from 'firebase/firestore';
-import { db, auth } from './firebase'; // Import auth directly from firebase
+import { db } from './firebase'; 
 import type { Product, Profile } from './types';
 import { initialUser, initialProducts } from './data';
 
-
-async function getUserId(): Promise<string | null> {
-    // This is the correct way to get the user on the client side.
-    // It will return null on the server, which is expected for server-only operations.
-    return new Promise((resolve) => {
-        const unsubscribe = auth.onAuthStateChanged(user => {
-            unsubscribe();
-            resolve(user ? user.uid : null);
-        });
-    });
-}
-
-
 // Function to get all products for a user.
-export async function getProducts(userId?: string): Promise<Product[]> {
-  const currentUserId = userId || await getUserId();
-  if (!currentUserId) {
+export async function getProducts(userId: string): Promise<Product[]> {
+  if (!userId) {
     return [];
   }
-  const productsCol = collection(db, 'users', currentUserId, 'products');
+  const productsCol = collection(db, 'users', userId, 'products');
   try {
     const q = query(productsCol, orderBy("order"));
     const productSnapshot = await getDocs(q);
@@ -40,20 +26,18 @@ export async function getProducts(userId?: string): Promise<Product[]> {
 }
 
 // Function to get the profile for a user.
-export async function getProfile(userId?: string): Promise<Profile | null> {
-   const currentUserId = userId || await getUserId();
-   if (!currentUserId) {
+export async function getProfile(userId: string): Promise<Profile | null> {
+   if (!userId) {
     return null;
   }
 
-  const profileDocRef = doc(db, 'users', currentUserId);
+  const profileDocRef = doc(db, 'users', userId);
   try {
     const profileSnapshot = await getDoc(profileDocRef);
     if (profileSnapshot.exists()) {
       return profileSnapshot.data() as Profile;
     } else {
-        // This should not happen in the normal flow, as profile is created on sign-up.
-        console.warn(`Profile not found for user ${currentUserId}.`);
+        console.warn(`Profile not found for user ${userId}.`);
         return null;
     }
   } catch(e) {
@@ -66,7 +50,6 @@ export async function getProfile(userId?: string): Promise<Profile | null> {
 export async function createProfileForNewUser(
   user: { uid: string; email: string | null }
 ): Promise<{ success: boolean; message: string }> {
-   // No need to call getUserId() here, we already have the uid.
   if (!user.uid) {
      return { success: false, message: 'User ID is required to create a profile.' };
   }
@@ -98,12 +81,8 @@ export async function createProfileForNewUser(
 }
 
 
-// The following functions are used in Server Actions, so they need getUserId()
-// but the file itself doesn't need to be 'use server'.
-
 // Function to update the user profile.
-export async function updateProfile(profile: Omit<Profile, 'email'>): Promise<{ success: boolean; message: string }> {
-  const userId = await getUserId();
+export async function updateProfile(userId: string, profile: Omit<Profile, 'email'>): Promise<{ success: boolean; message: string }> {
   if (!userId) return { success: false, message: 'Authentication required.' };
 
   try {
@@ -117,8 +96,7 @@ export async function updateProfile(profile: Omit<Profile, 'email'>): Promise<{ 
 }
 
 // Function to add a new product.
-export async function addProduct(product: Omit<Product, 'id' | 'clicks' | 'conversions' | 'order'>): Promise<{ success: boolean; message: string, product?: Product }> {
-  const userId = await getUserId();
+export async function addProduct(userId: string, product: Omit<Product, 'id' | 'clicks' | 'conversions' | 'order'>): Promise<{ success: boolean; message: string, product?: Product }> {
   if (!userId) return { success: false, message: 'Authentication required.' };
 
   try {
@@ -141,8 +119,7 @@ export async function addProduct(product: Omit<Product, 'id' | 'clicks' | 'conve
 }
 
 // Function to update an existing product.
-export async function updateProduct(product: Omit<Product, 'clicks' | 'conversions' | 'order'>): Promise<{ success: boolean; message: string, product?: Product }> {
-    const userId = await getUserId();
+export async function updateProduct(userId: string, product: Omit<Product, 'clicks' | 'conversions' | 'order'>): Promise<{ success: boolean; message: string, product?: Product }> {
     if (!userId) return { success: false, message: 'Authentication required.' };
 
     try {
@@ -176,8 +153,7 @@ export async function updateProduct(product: Omit<Product, 'clicks' | 'conversio
 }
 
 // Function to delete a product
-export async function deleteProduct(productId: string): Promise<{ success: boolean; message: string }> {
-  const userId = await getUserId();
+export async function deleteProduct(userId: string, productId: string): Promise<{ success: boolean; message: string }> {
   if (!userId) return { success: false, message: 'Authentication required.' };
   
   try {
@@ -211,8 +187,7 @@ export async function deleteProduct(productId: string): Promise<{ success: boole
 }
 
 // Function to reorder products
-export async function reorderProducts(productIds: string[]): Promise<{ success: boolean; message: string }> {
-  const userId = await getUserId();
+export async function reorderProducts(userId: string, productIds: string[]): Promise<{ success: boolean; message: string }> {
   if (!userId) return { success: false, message: 'Authentication required.' };
   
   try {
@@ -248,8 +223,7 @@ export async function trackProductClick(userId: string, productId: string) {
 
 
 // Function to track a product conversion
-export async function trackProductConversion(productId: string): Promise<{ success: boolean; message: string }> {
-  const userId = await getUserId();
+export async function trackProductConversion(userId: string, productId: string): Promise<{ success: boolean; message: string }> {
   if (!userId) return { success: false, message: 'Authentication required.' };
 
   try {

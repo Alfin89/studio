@@ -7,6 +7,7 @@ import { addProduct, updateProduct, deleteProduct, trackProductConversion, reord
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import type { Profile } from './types';
+import { getUserIdFromCookie } from './auth-server';
 
 
 const generateDescriptionSchema = z.object({
@@ -93,6 +94,9 @@ const productFormSchema = z.object({
 
 
 export async function handleProductSubmit(prevState: any, formData: FormData) {
+  const userId = await getUserIdFromCookie();
+  if (!userId) return { success: false, message: 'Authentication required.' };
+
   const validatedFields = productFormSchema.safeParse(Object.fromEntries(formData.entries()));
 
   if (!validatedFields.success) {
@@ -107,8 +111,8 @@ export async function handleProductSubmit(prevState: any, formData: FormData) {
 
   try {
     const result = id 
-      ? await updateProduct({ id, ...productData }) 
-      : await addProduct(productData);
+      ? await updateProduct(userId, { id, ...productData }) 
+      : await addProduct(userId, productData);
     
     if (result.success) {
       revalidatePath('/dashboard');
@@ -129,6 +133,9 @@ const deleteProductSchema = z.object({
 });
 
 export async function handleDeleteProduct(prevState: any, formData: FormData) {
+  const userId = await getUserIdFromCookie();
+  if (!userId) return { success: false, message: 'Authentication required.' };
+
   const validatedFields = deleteProductSchema.safeParse({
     productId: formData.get('productId'),
   });
@@ -140,7 +147,7 @@ export async function handleDeleteProduct(prevState: any, formData: FormData) {
   const { productId } = validatedFields.data;
     
   try {
-    const result = await deleteProduct(productId);
+    const result = await deleteProduct(userId, productId);
     if(result.success) {
       revalidatePath('/dashboard');
       revalidatePath('/dashboard/analytics');
@@ -159,6 +166,9 @@ const reorderProductsSchema = z.object({
 });
 
 export async function handleReorderProducts(prevState: any, formData: FormData) {
+  const userId = await getUserIdFromCookie();
+  if (!userId) return { success: false, message: 'Authentication required.' };
+
   const validatedFields = reorderProductsSchema.safeParse({
     productIds: formData.get('productIds'),
   });
@@ -168,7 +178,7 @@ export async function handleReorderProducts(prevState: any, formData: FormData) 
   }
   
   try {
-    const result = await reorderProducts(validatedFields.data.productIds);
+    const result = await reorderProducts(userId, validatedFields.data.productIds);
     if(result.success) {
       revalidatePath('/dashboard');
       revalidatePath('/preview/[[...userId]]', 'page');
@@ -186,6 +196,9 @@ const trackConversionSchema = z.object({
 });
 
 export async function handleTrackConversion(prevState: any, formData: FormData) {
+  const userId = await getUserIdFromCookie();
+  if (!userId) return { success: false, message: 'Authentication required.' };
+
   const validatedFields = trackConversionSchema.safeParse({
       productId: formData.get('productId'),
   });
@@ -197,7 +210,7 @@ export async function handleTrackConversion(prevState: any, formData: FormData) 
   const { productId } = validatedFields.data;
     
   try {
-    const result = await trackProductConversion(productId);
+    const result = await trackProductConversion(userId, productId);
     if(result.success) {
       revalidatePath('/dashboard/analytics');
       return { success: true, message: "Conversion tracked successfully." };
@@ -222,6 +235,9 @@ const updateProfileSchema = z.object({
 
 
 export async function handleUpdateProfile(profileData: Omit<Profile, 'email'>) {
+    const userId = await getUserIdFromCookie();
+    if (!userId) return { success: false, message: 'Authentication required.' };
+    
     const validatedFields = updateProfileSchema.safeParse(profileData);
 
     if (!validatedFields.success) {
@@ -229,7 +245,7 @@ export async function handleUpdateProfile(profileData: Omit<Profile, 'email'>) {
         return { success: false, message: firstError || "Invalid profile data." };
     }
     
-    const result = await dbUpdateProfile(validatedFields.data);
+    const result = await dbUpdateProfile(userId, validatedFields.data);
     
     if (result.success) {
         revalidatePath('/dashboard/settings');

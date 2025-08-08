@@ -35,6 +35,7 @@ import { cn } from '@/lib/utils';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { handleUpdateProfile } from '@/lib/actions';
 import { initialUser } from '@/lib/data';
+import { onAuthStateChanged } from '@/lib/auth-client';
 
 const profileFormSchema = z.object({
   name: z.string().min(2, {
@@ -57,6 +58,7 @@ export default function SettingsPage() {
   const { toast } = useToast();
   const router = useRouter();
   const [loading, setLoading] = useState(true);
+  const [userId, setUserId] = useState<string | null>(null);
 
   const form = useForm<ProfileFormValues>({
     resolver: zodResolver(profileFormSchema),
@@ -70,18 +72,33 @@ export default function SettingsPage() {
   });
 
   useEffect(() => {
-    getProfile()
-      .then(profile => {
-        if (profile) {
-          form.reset(profile);
+    const unsubscribe = onAuthStateChanged((user) => {
+        if (user) {
+            setUserId(user.uid);
         } else {
-          // This case should ideally not be hit for a logged-in user
-          // but as a fallback, we can use the initial user data.
-          form.reset(initialUser);
+            setUserId(null);
+            setLoading(false);
         }
-      })
-      .finally(() => setLoading(false));
-  }, [form]);
+    });
+    return () => unsubscribe();
+  }, []);
+
+  useEffect(() => {
+    if (userId) {
+      getProfile(userId)
+        .then(profile => {
+          if (profile) {
+            form.reset(profile);
+          } else {
+            form.reset(initialUser);
+          }
+        })
+        .finally(() => setLoading(false));
+    } else {
+      setLoading(false);
+      form.reset(initialUser);
+    }
+  }, [userId, form]);
 
   async function onSubmit(data: ProfileFormValues) {
     const result = await handleUpdateProfile(data);
@@ -90,8 +107,6 @@ export default function SettingsPage() {
         title: 'Profile Updated',
         description: 'Your profile information has been saved.',
       });
-      // We use router.refresh() instead of revalidatePath because this is a client component
-      // and we want to re-fetch the server props for the layout.
       router.refresh();
     } else {
       toast({
