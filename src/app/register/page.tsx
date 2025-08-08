@@ -6,7 +6,7 @@ import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState, useActionState, useEffect } from 'react';
+import { useState } from 'react';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -40,15 +40,11 @@ const registerFormSchema = z.object({
 
 type RegisterFormValues = z.infer<typeof registerFormSchema>;
 
-const profileCreationInitialState = {
-    success: false,
-    message: '',
-};
 
 export default function RegisterPage() {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
-  const [profileState, createProfileAction, isPendingProfile] = useActionState(createProfileForNewUser, profileCreationInitialState);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const form = useForm<RegisterFormValues>({
     resolver: zodResolver(registerFormSchema),
@@ -58,46 +54,38 @@ export default function RegisterPage() {
     },
     mode: 'onChange',
   });
-  
-  useEffect(() => {
-    if (profileState.success) {
-      router.push('/auth?redirectTo=/dashboard');
-    } else if (profileState.message && !isPendingProfile) {
-      // Set error from the server action result only if it's not pending
-      setError(profileState.message);
-    }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [profileState, router]);
-
-  const isSubmitting = form.formState.isSubmitting || isPendingProfile;
 
   async function onSubmit(data: RegisterFormValues) {
     setError(null);
+    setIsSubmitting(true);
     try {
+      // Step 1: Create user in Firebase Auth
       const userCredential = await createUserWithEmailAndPassword(data.email, data.password);
       const user = userCredential.user;
 
       if (user) {
-        const formData = new FormData();
-        formData.append('userId', user.uid);
-        formData.append('email', user.email!);
-        
-        // Correctly call the action dispatcher
-        createProfileAction(formData);
+        // Step 2: Create user profile document in Firestore via Server Action
+        await createProfileForNewUser(user.uid, user.email!);
 
+        // Step 3: Redirect to the auth handler page to set the cookie
+        router.push('/auth?redirectTo=/dashboard');
       } else {
-        throw new Error("User was not created.");
+        // This case should ideally not happen if createUserWithEmailAndPassword succeeds
+        throw new Error("User creation failed unexpectedly.");
       }
 
     } catch (error: any) {
-      const errorCode = error.code;
       let errorMessage = 'An unexpected error occurred. Please try again.';
-      if (errorCode === 'auth/email-already-in-use') {
+      if (error.code === 'auth/email-already-in-use') {
         errorMessage = 'This email address is already in use by another account.';
-      } else if (errorCode === 'auth/weak-password') {
+      } else if (error.code === 'auth/weak-password') {
         errorMessage = 'The password is too weak. Please use a stronger password.';
+      } else if (error.message) {
+        // Capture errors thrown from our server action
+        errorMessage = error.message;
       }
       setError(errorMessage);
+      setIsSubmitting(false);
     }
   }
 

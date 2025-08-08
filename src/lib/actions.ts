@@ -3,7 +3,7 @@
 
 import { generateProductDescription } from '@/ai/flows/generate-product-description';
 import { generateProductImage } from '@/ai/flows/generate-product-image';
-import { addProduct, updateProduct, deleteProduct, trackProductClick, trackProductConversion, reorderProducts, updateProfile as dbUpdateProfile, getUserId } from '@/lib/db';
+import { addProduct, updateProduct, deleteProduct, trackProductClick, trackProductConversion, reorderProducts, updateProfile as dbUpdateProfile } from '@/lib/db';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { getAdminApp } from './firebase-admin';
@@ -183,13 +183,8 @@ export async function handleReorderProducts(prevState: any, formData: FormData) 
 }
 
 export async function handleProductClick(productId: string) {
-    const userId = await getUserId();
-    if (!userId) {
-        console.error("Could not track click: User not found.");
-        return;
-    }
   try {
-    await trackProductClick(userId, productId);
+    await trackProductClick(productId);
     revalidatePath('/dashboard/analytics');
   } catch (error) {
     console.error("Failed to track product click:", error);
@@ -225,23 +220,10 @@ export async function handleTrackConversion(prevState: any, formData: FormData) 
 }
 
 
-const createProfileSchema = z.object({
-    userId: z.string().min(1, { message: "User ID is required." }),
-    email: z.string().email({ message: "A valid email is required." }),
-});
-
-export async function createProfileForNewUser(prevState: any, formData: FormData) {
-    const validatedFields = createProfileSchema.safeParse({
-        userId: formData.get('userId'),
-        email: formData.get('email'),
-    });
-
-    if (!validatedFields.success) {
-        const firstError = Object.values(validatedFields.error.flatten().fieldErrors)[0]?.[0];
-        return { success: false, message: firstError || "Invalid user data provided." };
+export async function createProfileForNewUser(userId: string, email: string) {
+    if (!userId || !email) {
+        throw new Error('User ID and email are required to create a profile.');
     }
-
-    const { userId, email } = validatedFields.data;
     
     try {
         const adminApp = getAdminApp();
@@ -260,10 +242,11 @@ export async function createProfileForNewUser(prevState: any, formData: FormData
             },
         };
         await profileRef.set(newProfile);
-        return { success: true, message: "Profile created successfully." };
+        return { success: true };
     } catch (error) {
         console.error("Error creating user profile with Admin SDK:", error);
-        return { success: false, message: "Failed to create user profile in database." };
+        // Re-throw the error to be caught by the client-side logic
+        throw new Error('Failed to create user profile in database.');
     }
 }
 
@@ -298,4 +281,3 @@ export async function handleUpdateProfile(profileData: Omit<Profile, 'email'>) {
 
     return result;
 }
-
