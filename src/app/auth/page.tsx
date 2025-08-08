@@ -4,7 +4,7 @@
 import { useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { onAuthStateChanged } from '@/lib/auth-client';
-import { setCookie, deleteCookie } from 'cookies-next';
+import { setCookie, deleteCookie, getCookie } from 'cookies-next';
 
 export default function AuthPage() {
   const router = useRouter();
@@ -14,21 +14,30 @@ export default function AuthPage() {
     const unsubscribe = onAuthStateChanged(async (user) => {
       if (user) {
         try {
+          // Force refresh the token to get the latest claims.
           const token = await user.getIdToken(true);
-          setCookie('firebaseIdToken', token, {
-            path: '/',
-            maxAge: 60 * 60 * 24, // 1 day
-            secure: process.env.NODE_ENV === 'production',
-            sameSite: 'strict',
-          });
+          const currentToken = getCookie('firebaseIdToken');
+          
+          // Only set cookie if it's different to avoid unnecessary middleware runs
+          if (token !== currentToken) {
+              setCookie('firebaseIdToken', token, {
+                path: '/',
+                maxAge: 60 * 60 * 24, // 1 day
+                secure: process.env.NODE_ENV === 'production',
+                sameSite: 'strict',
+              });
+          }
+
           const redirectTo = searchParams.get('redirectTo') || '/dashboard';
           router.push(redirectTo);
+
         } catch (error) {
           console.error('Error getting ID token:', error);
           deleteCookie('firebaseIdToken', { path: '/' });
           router.push('/login');
         }
       } else {
+        // User is signed out
         deleteCookie('firebaseIdToken', { path: '/' });
         router.push('/login');
       }
@@ -39,7 +48,7 @@ export default function AuthPage() {
 
   return (
     <div className="flex h-screen items-center justify-center">
-      <p>Loading...</p>
+      <p>Authenticating...</p>
     </div>
   );
 }

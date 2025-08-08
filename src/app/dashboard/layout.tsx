@@ -39,6 +39,7 @@ import { Profile } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { logout } from '@/lib/auth-client';
 import { useRouter } from 'next/navigation';
+import { auth } from '@/lib/auth';
 
 export default function DashboardLayout({
   children,
@@ -48,16 +49,16 @@ export default function DashboardLayout({
   const pathname = usePathname();
   const router = useRouter();
   const { toast } = useToast();
-  const [user, setUser] = useState<Profile | null>(null);
+  const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     getProfile()
-      .then(setUser)
+      .then(setProfile)
       .finally(() => setLoading(false));
   }, []);
   
-  const shareLink = typeof window !== 'undefined' ? `${window.location.origin}/preview` : '';
+  const shareLink = typeof window !== 'undefined' ? `${window.location.origin}/preview/${auth.currentUser?.uid}` : '';
 
   const copyToClipboard = () => {
     navigator.clipboard.writeText(shareLink);
@@ -125,7 +126,7 @@ export default function DashboardLayout({
               </SidebarMenuItem>
               <SidebarMenuItem>
                 <SidebarMenuButton asChild tooltip="My Site">
-                  <Link href="/preview" target="_blank">
+                  <Link href={shareLink} target="_blank">
                     <Share2 />
                     <span>My Site</span>
                   </Link>
@@ -134,7 +135,7 @@ export default function DashboardLayout({
             </SidebarMenu>
           </SidebarContent>
           <SidebarFooter>
-            {loading || !user ? (
+            {loading || !profile ? (
               <div className="flex items-center gap-3 p-2">
                 <Skeleton className="h-10 w-10 rounded-full" />
                 <div className="flex flex-col gap-1 group-data-[collapsible=icon]:hidden">
@@ -146,15 +147,15 @@ export default function DashboardLayout({
                <div className="flex w-full flex-col gap-2 p-2">
                 <div className="flex items-center gap-3 group-data-[collapsible=icon]:p-0 group-data-[collapsible=icon]:w-fit group-data-[collapsible=icon]:justify-center">
                   <Avatar>
-                    <AvatarImage src={user.avatarUrl} />
-                    <AvatarFallback>UN</AvatarFallback>
+                    <AvatarImage src={profile.avatarUrl} />
+                    <AvatarFallback>{profile.name.charAt(0)}</AvatarFallback>
                   </Avatar>
                   <div className="flex flex-col group-data-[collapsible=icon]:hidden">
                     <span className="font-semibold text-sm text-foreground">
-                      {user.name}
+                      {profile.name}
                     </span>
                     <span className="text-xs text-muted-foreground">
-                      your.name@example.com
+                      {profile.email}
                     </span>
                   </div>
                 </div>

@@ -6,7 +6,7 @@ import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useState, useActionState } from 'react';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -25,8 +25,8 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { useToast } from '@/hooks/use-toast';
 import { createUserWithEmailAndPassword } from '@/lib/auth';
+import { createProfileForNewUser } from '@/lib/actions';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { AlertCircle } from 'lucide-react';
 import { ArsenalLogo } from '@/components/icons';
@@ -40,10 +40,15 @@ const registerFormSchema = z.object({
 
 type RegisterFormValues = z.infer<typeof registerFormSchema>;
 
+const profileCreationInitialState = {
+    success: false,
+    message: '',
+};
+
 export default function RegisterPage() {
-  const { toast } = useToast();
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
+  const [profileState, createProfileAction, isPendingProfile] = useActionState(createProfileForNewUser, profileCreationInitialState);
 
   const form = useForm<RegisterFormValues>({
     resolver: zodResolver(registerFormSchema),
@@ -54,11 +59,32 @@ export default function RegisterPage() {
     mode: 'onChange',
   });
 
+  const isSubmitting = form.formState.isSubmitting || isPendingProfile;
+
   async function onSubmit(data: RegisterFormValues) {
     setError(null);
     try {
-      await createUserWithEmailAndPassword(data.email, data.password);
-      router.push('/auth?redirectTo=/dashboard');
+      const userCredential = await createUserWithEmailAndPassword(data.email, data.password);
+      const user = userCredential.user;
+
+      if (user) {
+        const formData = new FormData();
+        formData.append('userId', user.uid);
+        formData.append('email', user.email!);
+        
+        // This will be executed as a server action
+        const profileResult = await createProfileForNewUser(profileCreationInitialState, formData);
+
+        if (profileResult.success) {
+            router.push('/auth?redirectTo=/dashboard');
+        } else {
+            setError(profileResult.message || 'Failed to create your profile. Please contact support.');
+        }
+
+      } else {
+        throw new Error("User was not created.");
+      }
+
     } catch (error: any) {
       const errorCode = error.code;
       let errorMessage = 'An unexpected error occurred. Please try again.';
@@ -124,8 +150,8 @@ export default function RegisterPage() {
                   </FormItem>
                 )}
               />
-              <Button type="submit" className="w-full" disabled={form.formState.isSubmitting}>
-                 {form.formState.isSubmitting ? "Creating Account..." : "Create Account"}
+              <Button type="submit" className="w-full" disabled={isSubmitting}>
+                 {isSubmitting ? "Creating Account..." : "Create Account"}
               </Button>
             </form>
           </Form>
@@ -140,5 +166,3 @@ export default function RegisterPage() {
     </div>
   );
 }
-
-    

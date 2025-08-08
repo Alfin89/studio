@@ -13,6 +13,7 @@ export type Profile = {
   name: string;
   bio: string;
   avatarUrl: string;
+  email: string;
   socials: {
     twitter?: string;
     instagram?: string;

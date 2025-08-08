@@ -33,6 +33,7 @@ import { getProfile, updateProfile } from '@/lib/db';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { handleUpdateProfile } from '@/lib/actions';
 
 const profileFormSchema = z.object({
   name: z.string().min(2, {
@@ -76,7 +77,7 @@ export default function SettingsPage() {
   }, [form]);
 
   async function onSubmit(data: ProfileFormValues) {
-    const result = await updateProfile(data);
+    const result = await handleUpdateProfile(data);
     if (result.success) {
       toast({
         title: 'Profile Updated',

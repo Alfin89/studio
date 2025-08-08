@@ -1,24 +1,53 @@
 
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
+import { auth } from 'firebase-admin';
+import { adminApp } from './lib/firebase-admin';
 
-export function middleware(request: NextRequest) {
-  const token = request.cookies.get('firebaseIdToken');
+async function verifyToken(token: string) {
+    try {
+        await auth(adminApp).verifyIdToken(token);
+        return true;
+    } catch (error) {
+        console.error("Token verification failed:", error);
+        return false;
+    }
+}
+
+export async function middleware(request: NextRequest) {
+  const tokenCookie = request.cookies.get('firebaseIdToken');
+  const token = tokenCookie?.value;
   const { pathname } = request.nextUrl
 
-  if (pathname.startsWith('/dashboard') && !token) {
-    return NextResponse.redirect(new URL('/login', request.url))
+  const isTokenValid = token ? await verifyToken(token) : false;
+
+  if (pathname.startsWith('/dashboard') && !isTokenValid) {
+    const url = request.nextUrl.clone()
+    url.pathname = '/login';
+    url.search = '';
+    return NextResponse.redirect(url);
   }
     
-  if ((pathname === '/login' || pathname === '/register') && token) {
-    return NextResponse.redirect(new URL('/dashboard', request.url))
+  if ((pathname === '/login' || pathname === '/register') && isTokenValid) {
+     const url = request.nextUrl.clone()
+     url.pathname = '/dashboard';
+     url.search = '';
+     return NextResponse.redirect(url)
   }
 
-  return NextResponse.next()
+  // Add the user token to the request headers for server components
+  const requestHeaders = new Headers(request.headers);
+  if (token) {
+    requestHeaders.set('Authorization', `Bearer ${token}`);
+  }
+
+  return NextResponse.next({
+    request: {
+      headers: requestHeaders,
+    },
+  });
 }
 
 export const config = {
   matcher: ['/dashboard/:path*', '/login', '/register'],
 }
-
-    

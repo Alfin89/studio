@@ -3,9 +3,15 @@
 
 import { generateProductDescription } from '@/ai/flows/generate-product-description';
 import { generateProductImage } from '@/ai/flows/generate-product-image';
-import { addProduct, updateProduct, deleteProduct, trackProductClick, trackProductConversion, reorderProducts } from '@/lib/db';
+import { addProduct, updateProduct, deleteProduct, trackProductClick, trackProductConversion, reorderProducts, getProfile, updateProfile as dbUpdateProfile } from '@/lib/db';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
+import { auth } from './auth';
+import { setDoc, doc } from 'firebase/firestore';
+import { db } from './firebase';
+import { initialUser } from './data';
+import type { Profile } from './types';
+
 
 const generateDescriptionSchema = z.object({
   title: z.string().min(1, { message: 'Title is required to generate a description.' }),
@@ -112,7 +118,7 @@ export async function handleProductSubmit(prevState: any, formData: FormData) {
     if (result.success) {
       revalidatePath('/dashboard');
       revalidatePath('/dashboard/analytics');
-      revalidatePath('/preview');
+      revalidatePath('/preview/[userId]', 'page');
       return { success: true, message: result.message };
     } else {
       return { success: false, message: result.message };
@@ -143,7 +149,7 @@ export async function handleDeleteProduct(prevState: any, formData: FormData) {
     if(result.success) {
       revalidatePath('/dashboard');
       revalidatePath('/dashboard/analytics');
-      revalidatePath('/preview');
+      revalidatePath('/preview/[userId]', 'page');
       return { success: true, message: "Product deleted successfully." };
     }
     return { success: false, message: result.message };
@@ -170,7 +176,7 @@ export async function handleReorderProducts(prevState: any, formData: FormData) 
     const result = await reorderProducts(validatedFields.data.productIds);
     if(result.success) {
       revalidatePath('/dashboard');
-      revalidatePath('/preview');
+      revalidatePath('/preview/[userId]', 'page');
       return { success: true, message: "Products reordered." };
     }
     return { success: false, message: result.message };
@@ -179,9 +185,9 @@ export async function handleReorderProducts(prevState: any, formData: FormData) 
   }
 }
 
-export async function handleProductClick(productId: string) {
+export async function handleProductClick(userId: string, productId: string) {
   try {
-    await trackProductClick(productId);
+    await trackProductClick(userId, productId);
     revalidatePath('/dashboard/analytics');
   } catch (error) {
     // This is a fire-and-forget action, but we still log the error.
@@ -215,4 +221,38 @@ export async function handleTrackConversion(prevState: any, formData: FormData) 
     console.error("Error tracking conversion:", error);
     return { success: false, message: "An unexpected error occurred." };
   }
+}
+
+const createProfileSchema = z.object({
+    userId: z.string().min(1, { message: "User ID is required." }),
+    email: z.string().email({ message: "A valid email is required." }),
+});
+
+export async function createProfileForNewUser(prevState: any, formData: FormData) {
+    const validatedFields = createProfileSchema.safeParse({
+        userId: formData.get('userId'),
+        email: formData.get('email'),
+    });
+
+    if (!validatedFields.success) {
+        return { success: false, message: "Invalid user data provided." };
+    }
+
+    const { userId, email } = validatedFields.data;
+    const profileRef = doc(db, 'users', userId, 'profile');
+
+    try {
+        await setDoc(profileRef, {
+            ...initialUser,
+            email: email, // Set user's email
+        });
+        return { success: true, message: "Profile created successfully." };
+    } catch (error) {
+        console.error("Error creating user profile:", error);
+        return { success: false, message: "Failed to create user profile in database." };
+    }
+}
+
+export async function handleUpdateProfile(profile: Omit<Profile, 'email'>) {
+    return dbUpdateProfile(profile);
 }

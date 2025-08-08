@@ -2,41 +2,42 @@
 'use server';
 
 import { collection, getDocs, doc, getDoc, setDoc, runTransaction, deleteDoc, updateDoc, increment, addDoc, writeBatch, query, orderBy } from 'firebase/firestore';
+import { auth } from './auth';
 import { db } from './firebase';
 import { initialProducts, initialUser } from './data';
 import type { Product, Profile } from './types';
+import { headers } from 'next/headers';
+import { getAuth } from 'firebase-admin/auth';
+import { adminApp } from './firebase-admin';
 
-// Helper function to seed initial data if the database is empty.
-async function seedInitialData() {
-  try {
-    const profileRef = doc(db, 'profile', 'main');
-    const profileSnap = await getDoc(profileRef);
-    if (!profileSnap.exists()) {
-      console.log('No profile found, seeding initial profile...');
-      await setDoc(profileRef, initialUser);
+async function getUserId(): Promise<string | null> {
+    const authorization = headers().get('Authorization');
+    if (authorization?.startsWith('Bearer ')) {
+        const idToken = authorization.split('Bearer ')[1];
+        try {
+            const decodedToken = await getAuth(adminApp).verifyIdToken(idToken);
+            return decodedToken.uid;
+        } catch (error) {
+            console.error('Error verifying ID token:', error);
+            return null;
+        }
     }
-
-    const productsRef = collection(db, 'products');
-    const productsSnap = await getDocs(productsRef);
-    if (productsSnap.empty) {
-      console.log('No products found, seeding initial products...');
-      const batch = runTransaction(db, async (transaction) => {
-        initialProducts.forEach((product, index) => {
-          const newDocRef = doc(productsRef);
-          transaction.set(newDocRef, {...product, order: index});
-        });
-      });
-      await batch;
+    // Fallback for non-server-action calls, though server actions are preferred
+    if (auth.currentUser) {
+        return auth.currentUser.uid;
     }
-  } catch (e) {
-    console.log("Failed to seed data, Firestore may not be enabled yet.", e);
-  }
+    return null;
 }
 
-// Function to get all products and seed data if necessary.
+
+// Function to get all products for the current user.
 export async function getProducts(): Promise<Product[]> {
-  await seedInitialData(); 
-  const productsCol = collection(db, 'products');
+  const userId = await getUserId();
+  if (!userId) {
+    console.log("No user ID found, cannot fetch products.");
+    return [];
+  }
+  const productsCol = collection(db, 'users', userId, 'products');
   try {
     const q = query(productsCol, orderBy("order"));
     const productSnapshot = await getDocs(q);
@@ -48,14 +49,23 @@ export async function getProducts(): Promise<Product[]> {
   }
 }
 
-// Function to get the user profile and seed data if necessary.
+// Function to get the user profile for the current user.
 export async function getProfile(): Promise<Profile> {
-  await seedInitialData();
-  const profileDoc = doc(db, 'profile', 'main');
+  const userId = await getUserId();
+  if (!userId) {
+    console.log("No user ID found, returning initial user profile.");
+    return initialUser;
+  }
+
+  const profileDoc = doc(db, 'users', userId, 'profile');
   try {
     const profileSnapshot = await getDoc(profileDoc);
     if (profileSnapshot.exists()) {
       return profileSnapshot.data() as Profile;
+    } else {
+        // If the profile doesn't exist for some reason, create it.
+        await setDoc(profileDoc, initialUser);
+        return initialUser;
     }
   } catch(e) {
      console.error("Failed to fetch profile, returning initial user.", e);
@@ -64,9 +74,12 @@ export async function getProfile(): Promise<Profile> {
 }
 
 // Function to update the user profile.
-export async function updateProfile(profile: Profile): Promise<{ success: boolean; message: string }> {
+export async function updateProfile(profile: Omit<Profile, 'email'>): Promise<{ success: boolean; message: string }> {
+  const userId = await getUserId();
+  if (!userId) return { success: false, message: 'Authentication required.' };
+
   try {
-    const profileRef = doc(db, 'profile', 'main');
+    const profileRef = doc(db, 'users', userId, 'profile');
     await setDoc(profileRef, profile, { merge: true });
     return { success: true, message: 'Profile updated successfully.' };
   } catch (error) {
@@ -77,8 +90,11 @@ export async function updateProfile(profile: Profile): Promise<{ success: boolea
 
 // Function to add a new product.
 export async function addProduct(product: Omit<Product, 'id' | 'clicks' | 'conversions' | 'order'>): Promise<{ success: boolean; message: string, product?: Product }> {
+  const userId = await getUserId();
+  if (!userId) return { success: false, message: 'Authentication required.' };
+
   try {
-    const productsRef = collection(db, 'products');
+    const productsRef = collection(db, 'users', userId, 'products');
     const productsSnap = await getDocs(productsRef);
     const newOrder = productsSnap.size;
 
@@ -98,8 +114,11 @@ export async function addProduct(product: Omit<Product, 'id' | 'clicks' | 'conve
 
 // Function to update an existing product.
 export async function updateProduct(product: Omit<Product, 'clicks' | 'conversions' | 'order'>): Promise<{ success: boolean; message: string, product?: Product }> {
+    const userId = await getUserId();
+    if (!userId) return { success: false, message: 'Authentication required.' };
+
     try {
-        const productRef = doc(db, 'products', product.id);
+        const productRef = doc(db, 'users', userId, 'products', product.id);
         const productDoc = await getDoc(productRef);
         if (!productDoc.exists()) {
           return { success: false, message: 'Product not found.' };
@@ -130,28 +149,30 @@ export async function updateProduct(product: Omit<Product, 'clicks' | 'conversio
 
 // Function to delete a product
 export async function deleteProduct(productId: string): Promise<{ success: boolean; message: string }> {
+  const userId = await getUserId();
+  if (!userId) return { success: false, message: 'Authentication required.' };
+  
   try {
-    await runTransaction(db, async (transaction) => {
-      const productRef = doc(db, 'products', productId);
-      const productSnap = await transaction.get(productRef);
-      if (!productSnap.exists()) {
-        throw new Error("Product not found!");
-      }
-      const deletedOrder = productSnap.data().order;
+    const productRef = doc(db, 'users', userId, 'products', productId);
+    const productSnap = await getDoc(productRef);
+    if (!productSnap.exists()) {
+      throw new Error("Product not found!");
+    }
+    const deletedOrder = productSnap.data().order;
 
+    await runTransaction(db, async (transaction) => {
       // First, delete the document
       transaction.delete(productRef);
 
       // Then, query for documents that need reordering
-      const productsQuery = query(collection(db, 'products'), orderBy('order'));
+      const productsQuery = query(collection(db, 'users', userId, 'products'), orderBy('order'));
       const productsSnap = await getDocs(productsQuery);
       
-      // Collect updates
       productsSnap.docs.forEach(docSnap => {
-          if (docSnap.id !== productId) { // Check to ensure we don't operate on a doc that might be re-queried
+          if (docSnap.id !== productId) { 
             const p = docSnap.data();
             if (p.order > deletedOrder) {
-              transaction.update(doc(db, 'products', docSnap.id), { order: p.order - 1 });
+              transaction.update(doc(db, 'users', userId, 'products', docSnap.id), { order: p.order - 1 });
             }
           }
       });
@@ -166,10 +187,14 @@ export async function deleteProduct(productId: string): Promise<{ success: boole
 
 // Function to reorder products
 export async function reorderProducts(productIds: string[]): Promise<{ success: boolean; message: string }> {
+  const userId = await getUserId();
+  if (!userId) return { success: false, message: 'Authentication required.' };
+  
   try {
     const batch = writeBatch(db);
+    const productsRef = collection(db, 'users', userId, 'products');
     productIds.forEach((id, index) => {
-      const productRef = doc(db, 'products', id);
+      const productRef = doc(productsRef, id);
       batch.update(productRef, { order: index });
     });
     await batch.commit();
@@ -181,23 +206,31 @@ export async function reorderProducts(productIds: string[]): Promise<{ success: 
 }
 
 // Function to track product clicks
-export async function trackProductClick(productId: string) {
+export async function trackProductClick(userId: string, productId: string) {
+  // Note: This action is called from the public page, so it can't get the user ID from the token.
+  // It needs to be passed in. We assume the public page can get the creator's user ID.
+  if(!userId || !productId) {
+      console.error('User ID or Product ID not provided for click tracking.');
+      return;
+  }
   try {
-    const productRef = doc(db, 'products', productId);
+    const productRef = doc(db, 'users', userId, 'products', productId);
     await updateDoc(productRef, {
       clicks: increment(1),
     });
   } catch (error) {
     console.error('Error tracking click:', error);
-    // We don't return a value as this is a fire-and-forget operation from the client
   }
 }
 
 
 // Function to track a product conversion
 export async function trackProductConversion(productId: string): Promise<{ success: boolean; message: string }> {
+  const userId = await getUserId();
+  if (!userId) return { success: false, message: 'Authentication required.' };
+
   try {
-    const productRef = doc(db, 'products', productId);
+    const productRef = doc(db, 'users', userId, 'products', productId);
     await updateDoc(productRef, {
       conversions: increment(1),
     });
