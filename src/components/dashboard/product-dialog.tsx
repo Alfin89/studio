@@ -1,8 +1,7 @@
 
 'use client';
 
-import { useEffect, useState, useTransition } from 'react';
-import { useActionState } from 'react';
+import { useEffect, useState, useTransition, useActionState } from 'react';
 import { useFormStatus } from 'react-dom';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
@@ -67,16 +66,6 @@ const submitInitialState = {
     product: undefined,
 }
 
-function SubmitButton({isEditing}: {isEditing: boolean}) {
-  const { pending } = useFormStatus();
-  return (
-    <Button type="submit" disabled={pending}>
-       {pending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-       {isEditing ? 'Save Changes' : 'Add Product'}
-    </Button>
-  )
-}
-
 function AISubmitButton({ form }: { form: any }) {
   const [isAIPending, startAITransition] = useTransition();
   const [aiState, aiFormAction] = useActionState(handleGenerateDescription, aiInitialState);
@@ -137,7 +126,6 @@ export function ProductDialog({ product, children, onProductAdded, onProductUpda
     },
   });
 
-  // Effect for form submission (add/edit product)
    useEffect(() => {
     if (submitState.message === '') return;
     if (submitState.success && submitState.product) {
@@ -164,7 +152,6 @@ export function ProductDialog({ product, children, onProductAdded, onProductUpda
   }, [submitState]);
 
 
-  // Reset form when dialog opens/closes or product changes
   useEffect(() => {
     if (!open) {
        form.reset({
@@ -187,16 +174,6 @@ export function ProductDialog({ product, children, onProductAdded, onProductUpda
     }
   }, [open, product, form]);
 
-  const handleSubmit = (data: ProductFormValues) => {
-    const formData = new FormData();
-    Object.entries(data).forEach(([key, value]) => {
-      if (value !== undefined && value !== null) {
-        formData.append(key, value.toString());
-      }
-    });
-    submitFormAction(formData);
-  };
-
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>{children}</DialogTrigger>
@@ -208,8 +185,7 @@ export function ProductDialog({ product, children, onProductAdded, onProductUpda
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
-          {/* Main form for Adding/Editing a product */}
-          <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4">
+          <form action={submitFormAction} className="space-y-4">
              <input type="hidden" {...form.register('id')} />
 
             <FormField
