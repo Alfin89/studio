@@ -112,10 +112,10 @@ interface DraggableRowProps {
   moveRow: (dragIndex: number, hoverIndex: number) => void;
   onEdit: (product: Product) => void;
   onDelete: (productId: string) => void;
-  onDragEnd: () => void;
+  onDrop: () => void;
 }
 
-function DraggableRow({ product, index, moveRow, onEdit, onDelete, onDragEnd }: DraggableRowProps) {
+function DraggableRow({ product, index, moveRow, onEdit, onDelete, onDrop }: DraggableRowProps) {
     const ref = useRef<HTMLTableRowElement>(null);
     const [{ handlerId }, drop] = useDrop<
       { index: number; id: string; type: string; },
@@ -153,6 +153,7 @@ function DraggableRow({ product, index, moveRow, onEdit, onDelete, onDragEnd }: 
         moveRow(dragIndex, hoverIndex);
         item.index = hoverIndex;
       },
+       drop: onDrop,
     })
   
     const [{ isDragging }, drag, preview] = useDrag({
@@ -163,11 +164,6 @@ function DraggableRow({ product, index, moveRow, onEdit, onDelete, onDragEnd }: 
       collect: (monitor: any) => ({
         isDragging: monitor.isDragging(),
       }),
-      end: (item, monitor) => {
-        if (monitor.didDrop()) {
-            onDragEnd();
-        }
-      }
     })
   
     const opacity = isDragging ? 0 : 1;
@@ -231,6 +227,7 @@ export function ProductsClient({ products: initialProducts }: { products: Produc
   const [selectedProduct, setSelectedProduct] = useState<Product | undefined>(undefined);
   const [productToDelete, setProductToDelete] = useState<string>('');
   const [reorderState, reorderAction, isReordering] = useActionState(handleReorderProducts, reorderInitialState);
+  const originalOrder = useRef<Product[]>([]);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -249,8 +246,11 @@ export function ProductsClient({ products: initialProducts }: { products: Produc
 
 
   const moveRow = useCallback((dragIndex: number, hoverIndex: number) => {
-    setProducts((prevProducts) => {
-        const newProducts = [...prevProducts];
+    setProducts((currentProducts) => {
+        if (originalOrder.current.length === 0) {
+            originalOrder.current = [...currentProducts];
+        }
+        const newProducts = [...currentProducts];
         const [removed] = newProducts.splice(dragIndex, 1);
         newProducts.splice(hoverIndex, 0, removed);
         return newProducts;
@@ -258,15 +258,19 @@ export function ProductsClient({ products: initialProducts }: { products: Produc
   }, []);
 
   const handleSaveOrder = () => {
-    const productIds = products.map(p => p.id);
-    const initialIds = initialProducts.map(p => p.id);
-    
-    if (JSON.stringify(productIds) !== JSON.stringify(initialIds)) {
-        const formData = new FormData();
-        formData.append('productIds', productIds.join(','));
-        reorderAction(formData);
+    if (originalOrder.current.length > 0) {
+        const originalIds = originalOrder.current.map(p => p.id);
+        const newIds = products.map(p => p.id);
+
+        if (JSON.stringify(originalIds) !== JSON.stringify(newIds)) {
+            const formData = new FormData();
+            formData.append('productIds', newIds.join(','));
+            reorderAction(formData);
+        }
+        originalOrder.current = [];
     }
   };
+
 
   const handleEdit = (product: Product) => {
     setSelectedProduct(product);
@@ -323,7 +327,7 @@ export function ProductsClient({ products: initialProducts }: { products: Produc
                         moveRow={moveRow}
                         onEdit={handleEdit}
                         onDelete={handleDeleteClick}
-                        onDragEnd={handleSaveOrder}
+                        onDrop={handleSaveOrder}
                     />
                 ))}
                 </TableBody>
