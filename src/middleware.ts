@@ -4,6 +4,9 @@ import type { NextRequest } from 'next/server'
 import { getAuth } from 'firebase-admin/auth';
 import { getAdminApp } from './lib/firebase-admin';
 
+// Force the middleware to run on the Node.js runtime
+export const runtime = 'nodejs';
+
 async function checkAuth(request: NextRequest) {
     const idToken = request.cookies.get('idToken')?.value;
 
