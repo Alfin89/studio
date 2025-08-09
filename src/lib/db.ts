@@ -1,6 +1,4 @@
 
-'use client'; 
-
 import { collection, getDocs, doc, getDoc, setDoc, runTransaction, deleteDoc, updateDoc, increment, addDoc, writeBatch, query, orderBy } from 'firebase/firestore';
 import { db } from './firebase'; 
 import type { Product, Profile } from './types';
@@ -26,7 +24,12 @@ export async function getProducts(): Promise<Product[]> {
     return productList;
   } catch(e) {
     console.error("Failed to fetch products, returning initial products.", e);
-    return initialProducts.map((p, i) => ({ ...p, id: `initial-${i}` }));
+    const productsWithIds = initialProducts.map((p, i) => ({ 
+        ...p, 
+        id: `initial-${i}`, 
+        order: i 
+    }));
+    return productsWithIds as Product[];
   }
 }
 
@@ -221,3 +224,5 @@ export async function createInitialUserData(): Promise<void> {
     console.error("Error creating initial user data", error);
   }
 }
+
+    
