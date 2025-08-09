@@ -96,8 +96,9 @@ export async function addProduct(product: Omit<Product, 'id' | 'clicks' | 'conve
   try {
     const newProduct = await runTransaction(db, async (transaction) => {
       // Get the current count of products within the transaction for consistency
-      const countSnapshot = await getCountFromServer(productsRef);
-      const newOrder = countSnapshot.data().count;
+      const productsQuery = query(productsRef);
+      const productsSnap = await transaction.get(productsQuery);
+      const newOrder = productsSnap.size;
 
       const newProductData = {
         ...product,

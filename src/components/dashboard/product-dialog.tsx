@@ -193,7 +193,7 @@ export function ProductDialog({ product, open, onOpenChange, onProductUpdate }: 
 
 
    useEffect(() => {
-    if (submitState.message === '') return;
+    if (!submitState || !submitState.message) return;
     if (submitState.success) {
       toast({
         title: product ? 'Product Updated!' : 'Product Added!',
