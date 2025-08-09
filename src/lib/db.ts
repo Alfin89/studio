@@ -116,12 +116,13 @@ export async function updateProduct(userId: string, product: Omit<Product, 'clic
           return { success: false, message: 'Product not found.' };
         }
         
+        // Ensure all fields from the form are included in the update
         const dataToUpdate = {
             name: product.name,
             description: product.description,
             imageUrl: product.imageUrl,
             affiliateLink: product.affiliateLink,
-        }
+        };
         
         await updateDoc(productRef, dataToUpdate);
 

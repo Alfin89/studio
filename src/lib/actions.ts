@@ -87,7 +87,7 @@ const productFormSchema = z.object({
   }),
   affiliateLink: z.string().url({ message: 'Please enter a valid URL.' }),
   imageUrl: z.string().url({ message: 'Please enter a valid image URL.' }).or(z.string().startsWith('data:image/')),
-  context: z.string().optional(), // Now matching the form dialog
+  context: z.string().optional(),
   description: z
     .string()
     .min(20, {
@@ -113,7 +113,7 @@ export async function handleProductSubmit(prevState: any, formData: FormData) {
     };
   }
     
-  const { id, context, ...productData } = validatedFields.data;
+  const { id, ...productData } = validatedFields.data;
 
   try {
     const result = id 
