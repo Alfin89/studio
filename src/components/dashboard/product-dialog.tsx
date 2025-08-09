@@ -327,7 +327,7 @@ export function ProductDialog({ product, open, onOpenChange, onProductUpdate }: 
                       <FormControl>
                         <Textarea
                           placeholder="A compelling product description..."
-                          className="resize-y min-h-[100px]"
+                          className="min-h-[100px]"
                           {...field}
                         />
                       </FormControl>
