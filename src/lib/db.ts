@@ -14,7 +14,6 @@ export async function getProducts(): Promise<Product[]> {
     const productSnapshot = await getDocs(q);
     const productList = productSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Product));
     
-    // If there are no products, create the initial sample data (including profile)
     if (productList.length === 0) {
       console.log(`No products found, creating initial data.`);
       await createInitialData();
@@ -35,7 +34,7 @@ export async function getProducts(): Promise<Product[]> {
 }
 
 // Function to get the profile for a user.
-export async function getProfile(): Promise<Profile | null> {
+export async function getProfile(): Promise<Profile> {
   const profileDocRef = doc(db, 'profile', PROFILE_DOC_ID);
   try {
     let profileSnapshot = await getDoc(profileDocRef);
@@ -206,7 +205,7 @@ export async function createInitialData(): Promise<void> {
 
   try {
     const profileSnap = await getDoc(profileDocRef);
-    const productsSnap = await getDocs(query(productsColRef, orderBy("order")));
+    const productsSnap = await getDocs(query(productsColRef));
 
     // Only create data if both profile and products are missing.
     if(profileSnap.exists() || productsSnap.size > 0) {
