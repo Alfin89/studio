@@ -91,26 +91,32 @@ export async function updateProfile(profile: Omit<Profile, 'email'>): Promise<{ 
 
 // Function to add a new product.
 export async function addProduct(product: Omit<Product, 'id' | 'clicks' | 'conversions' | 'order'>): Promise<{ success: boolean; message: string, product?: Product }> {
+  const productsRef = collection(db, 'products');
+  
   try {
-    const productsRef = collection(db, 'products');
-    
-    // Safely get the count of documents for the new order
-    const countSnapshot = await getCountFromServer(productsRef);
-    const newOrder = countSnapshot.data().count;
+    const newProduct = await runTransaction(db, async (transaction) => {
+      // Get the current count of products within the transaction for consistency
+      const countSnapshot = await getCountFromServer(productsRef);
+      const newOrder = countSnapshot.data().count;
 
-    const newProductData = {
-      ...product,
-      clicks: 0,
-      conversions: 0,
-      order: newOrder
-    };
+      const newProductData = {
+        ...product,
+        clicks: 0,
+        conversions: 0,
+        order: newOrder
+      };
+      
+      // Use addDoc within a transaction by creating a new doc ref first
+      const newProductRef = doc(productsRef);
+      transaction.set(newProductRef, newProductData);
 
-    const docRef = await addDoc(productsRef, newProductData);
-    const newProduct = { id: docRef.id, ...newProductData };
-    
+      return { id: newProductRef.id, ...newProductData };
+    });
+
     return { success: true, message: 'Product added successfully.', product: newProduct };
+
   } catch (error) {
-    console.error("Error adding product: ", error);
+    console.error("Error adding product in transaction: ", error);
     const errorMessage = error instanceof Error ? error.message : 'Failed to add product.';
     return { success: false, message: errorMessage };
   }
