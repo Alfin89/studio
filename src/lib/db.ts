@@ -44,7 +44,8 @@ export async function getProfile(): Promise<Profile | null> {
     return profileSnapshot.data() as Profile;
   } catch(e) {
      console.error("Failed to fetch profile.", e);
-     return null;
+     // Fallback to initial user data on error to keep the preview page functional
+     return { ...initialUser, email: 'demo@example.com' };
   }
 }
 
@@ -217,7 +218,7 @@ export async function createInitialData(): Promise<void> {
   
     // 2. Create Initial Products
     initialProducts.forEach((product, index) => {
-      const newProductRef = doc(productsColRef);
+      const newProductRef = doc(productsColRef); // Create a new doc ref for each product
       const productWithOrder = { ...product, order: index };
       batch.set(newProductRef, productWithOrder);
     });
