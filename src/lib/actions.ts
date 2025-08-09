@@ -87,9 +87,14 @@ const productFormSchema = z.object({
   }),
   affiliateLink: z.string().url({ message: 'Please enter a valid URL.' }),
   imageUrl: z.string().url({ message: 'Please enter a valid image URL.' }).or(z.string().startsWith('data:image/')),
-  description: z.string().min(20, {
-    message: 'Description must be at least 20 characters.',
-  }),
+  description: z
+    .string()
+    .min(20, {
+      message: 'Description must be at least 20 characters.',
+    })
+    .max(100, {
+      message: 'Description must not be longer than 100 characters.',
+    }),
 });
 
 
@@ -257,5 +262,7 @@ export async function handleUpdateProfile(profileData: Omit<Profile, 'email'>) {
 }
 
 export async function createProfileForNewUser(user: { uid: string; email: string | null }): Promise<{ success: boolean; message: string }> {
-  return await dbCreateProfileForNewUser(user);
+  return { success: false, message: 'This feature is disabled.' };
 }
+
+    
