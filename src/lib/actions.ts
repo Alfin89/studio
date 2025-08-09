@@ -98,20 +98,20 @@ const productFormSchema = z.object({
 
 
 export async function handleProductSubmit(prevState: any, formData: FormData) {
-  const validatedFields = productFormSchema.safeParse(Object.fromEntries(formData.entries()));
-
-  if (!validatedFields.success) {
-    const firstError = Object.values(validatedFields.error.flatten().fieldErrors)[0]?.[0];
-    return {
-      success: false,
-      message: firstError || 'Validation Error.',
-      product: undefined,
-    };
-  }
-    
-  const { id, ...productData } = validatedFields.data;
-
   try {
+    const validatedFields = productFormSchema.safeParse(Object.fromEntries(formData.entries()));
+
+    if (!validatedFields.success) {
+      const firstError = Object.values(validatedFields.error.flatten().fieldErrors)[0]?.[0];
+      return {
+        success: false,
+        message: firstError || 'Validation Error.',
+        product: undefined,
+      };
+    }
+      
+    const { id, ...productData } = validatedFields.data;
+  
     const result = id 
       ? await updateProduct({ id, ...productData }) 
       : await addProduct(productData);
@@ -125,8 +125,9 @@ export async function handleProductSubmit(prevState: any, formData: FormData) {
       return { success: false, message: result.message, product: undefined };
     }
   } catch (error) {
-    console.error(error);
-    return { success: false, message: 'An unexpected error occurred while saving the product.', product: undefined };
+    console.error("handleProductSubmit Error:", error);
+    const errorMessage = error instanceof Error ? error.message : 'An unexpected error occurred while saving the product.';
+    return { success: false, message: errorMessage, product: undefined };
   }
 }
 
