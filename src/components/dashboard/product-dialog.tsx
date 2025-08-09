@@ -228,7 +228,7 @@ export function ProductDialog({ product, open, onOpenChange, onProductUpdate }: 
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[625px]">
+      <DialogContent className="sm:max-w-[625px] h-[90vh] flex flex-col">
         <DialogHeader>
           <DialogTitle>{product ? 'Edit Product' : 'Add New Product'}</DialogTitle>
           <DialogDescription>
@@ -236,8 +236,8 @@ export function ProductDialog({ product, open, onOpenChange, onProductUpdate }: 
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
-          <form action={submitFormAction} className="space-y-4">
-            <ScrollArea className="h-[60vh] pr-6 -mr-6">
+          <form action={submitFormAction} className="flex-1 flex flex-col overflow-hidden space-y-4">
+            <ScrollArea className="flex-1 pr-6 -mr-6">
               <div className="space-y-4 py-4">
                 <FormField
                   control={form.control}
@@ -280,7 +280,7 @@ export function ProductDialog({ product, open, onOpenChange, onProductUpdate }: 
                       <FormLabel>Image URL</FormLabel>
                       <div className="flex items-center">
                         <FormControl>
-                          <Input placeholder="https://image-url.com/image.png" {...field} />
+                          <Input className="flex-1" placeholder="https://image-url.com/image.png" {...field} />
                         </FormControl>
                         <AIImageButton form={form} />
                       </div>
@@ -299,7 +299,7 @@ export function ProductDialog({ product, open, onOpenChange, onProductUpdate }: 
                     />
                   </div>
                 )}
-                <div className="space-y-2 rounded-lg border bg-background/10 p-4">
+                <div className="space-y-2 rounded-lg border bg-card p-4">
                   <FormField
                     control={form.control}
                     name="context"
@@ -337,7 +337,7 @@ export function ProductDialog({ product, open, onOpenChange, onProductUpdate }: 
                 />
               </div>
             </ScrollArea>
-            <DialogFooter>
+            <DialogFooter className="mt-auto">
               <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
               <Button type="submit" disabled={isSubmitPending}>
                 {isSubmitPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
