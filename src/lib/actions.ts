@@ -3,13 +3,10 @@
 
 import { generateProductDescription } from '@/ai/flows/generate-product-description';
 import { generateProductImage } from '@/ai/flows/generate-product-image';
-import { addProduct, updateProduct, deleteProduct, trackProductConversion, reorderProducts, updateProfile as dbUpdateProfile, createInitialUserData } from '@/lib/db';
+import { addProduct, updateProduct, deleteProduct, trackProductConversion, reorderProducts, updateProfile as dbUpdateProfile } from '@/lib/db';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import type { Profile, Product } from './types';
-import { getUserIdFromCookie } from './auth-server';
-import { getAdminApp } from './firebase-admin';
-import { cookies } from 'next/headers';
 
 
 const generateDescriptionSchema = z.object({
@@ -89,7 +86,6 @@ const productFormSchema = z.object({
   }),
   affiliateLink: z.string().url({ message: 'Please enter a valid URL.' }),
   imageUrl: z.string().url({ message: 'Please enter a valid image URL.' }).or(z.string().startsWith('data:image/')),
-  context: z.string().optional(),
   description: z
     .string()
     .min(20, {
@@ -102,9 +98,6 @@ const productFormSchema = z.object({
 
 
 export async function handleProductSubmit(prevState: any, formData: FormData) {
-  const userId = await getUserIdFromCookie();
-  if (!userId) return { success: false, message: 'Authentication required.' };
-
   const validatedFields = productFormSchema.safeParse(Object.fromEntries(formData.entries()));
 
   if (!validatedFields.success) {
@@ -115,17 +108,17 @@ export async function handleProductSubmit(prevState: any, formData: FormData) {
     };
   }
     
-  const { id, context, ...productData } = validatedFields.data;
+  const { id, ...productData } = validatedFields.data;
 
   try {
     const result = id 
-      ? await updateProduct(userId, { id, ...productData }) 
-      : await addProduct(userId, productData);
+      ? await updateProduct({ id, ...productData }) 
+      : await addProduct(productData);
     
     if (result.success) {
       revalidatePath('/dashboard');
       revalidatePath('/dashboard/analytics');
-      revalidatePath('/preview/[[...userId]]', 'page');
+      revalidatePath('/preview/showcase');
       return { success: true, message: result.message, product: result.product };
     } else {
       return { success: false, message: result.message };
@@ -141,9 +134,6 @@ const deleteProductSchema = z.object({
 });
 
 export async function handleDeleteProduct(prevState: any, formData: FormData) {
-  const userId = await getUserIdFromCookie();
-  if (!userId) return { success: false, message: 'Authentication required.' };
-
   const validatedFields = deleteProductSchema.safeParse({
     productId: formData.get('productId'),
   });
@@ -155,11 +145,11 @@ export async function handleDeleteProduct(prevState: any, formData: FormData) {
   const { productId } = validatedFields.data;
     
   try {
-    const result = await deleteProduct(userId, productId);
+    const result = await deleteProduct(productId);
     if(result.success) {
       revalidatePath('/dashboard');
       revalidatePath('/dashboard/analytics');
-      revalidatePath('/preview/[[...userId]]', 'page');
+      revalidatePath('/preview/showcase');
       return { success: true, message: "Product deleted successfully." };
     }
     return { success: false, message: result.message };
@@ -174,9 +164,6 @@ const reorderProductsSchema = z.object({
 });
 
 export async function handleReorderProducts(prevState: any, formData: FormData) {
-  const userId = await getUserIdFromCookie();
-  if (!userId) return { success: false, message: 'Authentication required.' };
-
   const validatedFields = reorderProductsSchema.safeParse({
     productIds: formData.get('productIds'),
   });
@@ -186,10 +173,10 @@ export async function handleReorderProducts(prevState: any, formData: FormData) 
   }
   
   try {
-    const result = await reorderProducts(userId, validatedFields.data.productIds);
+    const result = await reorderProducts(validatedFields.data.productIds);
     if(result.success) {
       revalidatePath('/dashboard');
-      revalidatePath('/preview/[[...userId]]', 'page');
+      revalidatePath('/preview/showcase');
       return { success: true, message: "Products reordered." };
     }
     return { success: false, message: result.message };
@@ -204,9 +191,6 @@ const trackConversionSchema = z.object({
 });
 
 export async function handleTrackConversion(prevState: any, formData: FormData) {
-  const userId = await getUserIdFromCookie();
-  if (!userId) return { success: false, message: 'Authentication required.' };
-
   const validatedFields = trackConversionSchema.safeParse({
       productId: formData.get('productId'),
   });
@@ -218,7 +202,7 @@ export async function handleTrackConversion(prevState: any, formData: FormData) 
   const { productId } = validatedFields.data;
     
   try {
-    const result = await trackProductConversion(userId, productId);
+    const result = await trackProductConversion(productId);
     if(result.success) {
       revalidatePath('/dashboard/analytics');
       return { success: true, message: "Conversion tracked successfully." };
@@ -243,9 +227,6 @@ const updateProfileSchema = z.object({
 
 
 export async function handleUpdateProfile(profileData: Omit<Profile, 'email'>) {
-    const userId = await getUserIdFromCookie();
-    if (!userId) return { success: false, message: 'Authentication required.' };
-    
     const validatedFields = updateProfileSchema.safeParse(profileData);
 
     if (!validatedFields.success) {
@@ -253,23 +234,13 @@ export async function handleUpdateProfile(profileData: Omit<Profile, 'email'>) {
         return { success: false, message: firstError || "Invalid profile data." };
     }
     
-    const result = await dbUpdateProfile(userId, validatedFields.data);
+    const result = await dbUpdateProfile(validatedFields.data);
     
     if (result.success) {
         revalidatePath('/dashboard/settings');
         revalidatePath('/dashboard');
-        revalidatePath('/preview/[[...userId]]', 'page');
+        revalidatePath('/preview/showcase');
     }
 
     return result;
-}
-
-export async function handleCreateInitialUserData(userId: string, email: string) {
-  try {
-    await createInitialUserData(userId, email);
-    return { success: true };
-  } catch (error) {
-    console.error('Failed to create initial user data', error);
-    return { success: false };
-  }
 }

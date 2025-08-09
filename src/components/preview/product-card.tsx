@@ -9,15 +9,12 @@ import { trackProductClick } from '@/lib/db';
 
 interface ProductCardProps {
   product: Product;
-  userId?: string;
 }
 
-export function ProductCard({ product, userId }: ProductCardProps) {
+export function ProductCard({ product }: ProductCardProps) {
   const handleClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
     e.preventDefault();
-    if (userId) {
-      trackProductClick(userId, product.id);
-    }
+    trackProductClick(product.id);
     window.open(product.affiliateLink, '_blank', 'noopener,noreferrer');
   };
 

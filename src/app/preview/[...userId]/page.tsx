@@ -13,7 +13,7 @@ import type { Product, Profile } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ArsenalLogo } from '@/components/icons';
 
-function PreviewPageContent({ userId }: { userId: string }) {
+function PreviewPageContent() {
   const [searchQuery, setSearchQuery] = useState('');
   const [products, setProducts] = useState<Product[]>([]);
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -21,15 +21,11 @@ function PreviewPageContent({ userId }: { userId: string }) {
 
   useEffect(() => {
     async function fetchData() {
-      if (!userId) {
-        setLoading(false);
-        return;
-      }
       setLoading(true);
       try {
         const [profileData, productsData] = await Promise.all([
-          getProfile(userId),
-          getProducts(userId)
+          getProfile(),
+          getProducts()
         ]);
 
         if (!profileData) {
@@ -45,7 +41,7 @@ function PreviewPageContent({ userId }: { userId: string }) {
       }
     }
     fetchData();
-  }, [userId]);
+  }, []);
   
 
   const filteredProducts = products.filter(
@@ -148,8 +144,7 @@ function PreviewPageContent({ userId }: { userId: string }) {
           {filteredProducts.map((product) => (
             <ProductCard 
               key={product.id} 
-              product={product} 
-              userId={userId}
+              product={product}
             />
           ))}
         </div>
@@ -182,23 +177,8 @@ function CardSkeleton() {
 }
 
 export default function PreviewPage({ params }: { params: { userId: string[] } }) {
-    const userId = params.userId?.[0];
-
-    if (!userId) {
-        return (
-             <div className="flex flex-col min-h-screen items-center justify-center text-center p-4">
-                <ArsenalLogo className="w-16 h-16 text-muted-foreground mb-4" />
-                <h1 className="text-2xl font-bold text-foreground mb-2">Invalid Page</h1>
-                <p className="text-muted-foreground mb-6">
-                    No user ID was provided.
-                </p>
-                <Button asChild>
-                    <Link href="/">Back to Home</Link>
-                </Button>
-            </div>
-        )
-    }
+    // The userId param is no longer used, but we keep the route structure.
     return (
-        <PreviewPageContent userId={userId} />
+        <PreviewPageContent />
     )
 }

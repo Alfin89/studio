@@ -10,10 +10,8 @@ import {
   Share2,
   LogOut,
 } from 'lucide-react';
-import { useEffect, useState, useTransition } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { onAuthStateChanged, signInAnonymously, logout } from '@/lib/auth-client';
-import type { User } from 'firebase/auth';
 import { ArsenalLogo } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import {
@@ -39,57 +37,6 @@ import { useToast } from '@/hooks/use-toast';
 import { getProfile } from '@/lib/db';
 import { Profile } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
-import { handleCreateInitialUserData } from '@/lib/actions';
-
-function AuthLoader({ children, onUserLoad }: { children: React.ReactNode, onUserLoad: (user: User | null) => void }) {
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    const unsubscribe = onAuthStateChanged(async (user) => {
-      if (user) {
-        onUserLoad(user);
-        setLoading(false);
-      } else {
-        try {
-          await signInAnonymously();
-        } catch (error) {
-          console.error("Anonymous sign-in failed:", error);
-          setLoading(false);
-          onUserLoad(null);
-        }
-      }
-    });
-
-    return () => unsubscribe();
-  }, [onUserLoad]);
-
-  if (loading) {
-    return (
-      <div className="flex min-h-screen">
-        <div className="hidden lg:flex flex-col w-64 border-r bg-card p-4 gap-4">
-            <Skeleton className="h-10 w-full" />
-            <Skeleton className="h-8 w-full" />
-            <Skeleton className="h-8 w-full" />
-            <Skeleton className="h-8 w-full" />
-            <div className="mt-auto">
-              <Skeleton className="h-12 w-full" />
-            </div>
-        </div>
-        <div className="flex-1 flex flex-col">
-          <header className="h-16 border-b flex items-center px-6">
-             <Skeleton className="h-10 w-full max-w-lg" />
-          </header>
-          <main className="flex-1 p-6">
-             <Skeleton className="h-full w-full" />
-          </main>
-        </div>
-      </div>
-    );
-  }
-
-  return <>{children}</>;
-}
-
 
 export default function DashboardLayout({
   children,
@@ -100,45 +47,25 @@ export default function DashboardLayout({
   const router = useRouter();
   const { toast } = useToast();
   const [profile, setProfile] = useState<Profile | null>(null);
-  const [user, setUser] = useState<User | null>(null);
   const [loadingProfile, setLoadingProfile] = useState(true);
-  const [isPending, startTransition] = useTransition();
-
-  const handleUserLoad = (loadedUser: User | null) => {
-    setUser(loadedUser);
-  };
 
   useEffect(() => {
-    if (!user) return;
-    
     setLoadingProfile(true);
-    getProfile(user.uid)
+    getProfile()
       .then(profile => {
         if (profile) {
             setProfile(profile)
-        } else {
-            // If no profile, create one
-            startTransition(async () => {
-              const email = user.email || `user+${user.uid.slice(0,5)}@example.com`;
-              const result = await handleCreateInitialUserData(user.uid, email);
-              if (result.success) {
-                  const newProfile = await getProfile(user.uid);
-                  setProfile(newProfile);
-              } else {
-                  toast({ variant: 'destructive', title: 'Error', description: 'Could not create initial user profile.' });
-              }
-            });
         }
       })
       .finally(() => setLoadingProfile(false));
-  }, [user, toast]);
+  }, []);
 
   const handleLogout = async () => {
-    await logout();
+    // For now, just redirects to home
     router.push('/');
   }
 
-  const shareLink = user ? `${window.location.origin}/preview/${user.uid}` : '';
+  const shareLink = `${typeof window !== 'undefined' ? window.location.origin : ''}/preview`;
 
   const copyToClipboard = () => {
     if(!shareLink) return;
@@ -150,7 +77,6 @@ export default function DashboardLayout({
   };
 
   return (
-    <AuthLoader onUserLoad={handleUserLoad}>
       <SidebarProvider>
         <div className="flex min-h-screen bg-muted/40">
           <Sidebar collapsible="icon" className="hidden lg:flex">
@@ -277,11 +203,10 @@ export default function DashboardLayout({
               </Link>
             </header>
             <main className="flex-1 p-4 md:p-6 lg:p-8">
-              <SidebarInset>{user ? children : <Skeleton className="h-full w-full" />}</SidebarInset>
+              <SidebarInset>{children}</SidebarInset>
             </main>
           </div>
         </div>
       </SidebarProvider>
-    </AuthLoader>
   );
 }

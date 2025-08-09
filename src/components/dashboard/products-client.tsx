@@ -36,8 +36,6 @@ import {
 import { cn } from '@/lib/utils';
 import { getProducts } from '@/lib/db';
 import { Skeleton } from '@/components/ui/skeleton';
-import { onAuthStateChanged } from '@/lib/auth-client';
-import type { User } from 'firebase/auth';
 
 function DeleteConfirmationDialog({
   productId,
@@ -245,21 +243,13 @@ export function ProductsClient() {
   const [productToDelete, setProductToDelete] = useState<string>('');
   const [reorderState, reorderAction, isReordering] = useActionState(handleReorderProducts, { success: false, message: '' });
   const { toast } = useToast();
-  const [user, setUser] = useState<User | null>(null);
 
   const originalOrder = useRef<Product[]>([]);
 
-  useEffect(() => {
-    const unsubscribe = onAuthStateChanged((user) => {
-      setUser(user);
-    });
-    return () => unsubscribe();
-  }, []);
-
-  const fetchProducts = useCallback(async (uid: string) => {
+  const fetchProducts = useCallback(async () => {
     setLoading(true);
     try {
-      const fetchedProducts = await getProducts(uid);
+      const fetchedProducts = await getProducts();
       setProducts(fetchedProducts);
       originalOrder.current = fetchedProducts;
     } catch (error) {
@@ -270,17 +260,8 @@ export function ProductsClient() {
   }, [toast]);
   
   useEffect(() => {
-    if (user) {
-      fetchProducts(user.uid);
-    } else {
-      // If no user, maybe we are in a loading state or anon state
-      // For now, let's assume anon will be handled by onAuthStateChanged
-      // and we just need to wait for a user object.
-      // If you want to show products even for logged-out users from a default set,
-      // you can call fetchProducts with a default/demo user ID here.
-      setLoading(false); // Stop loading if no user is found after check.
-    }
-  }, [user, fetchProducts]);
+    fetchProducts();
+  }, [fetchProducts]);
 
 
   useEffect(() => {
@@ -332,8 +313,8 @@ export function ProductsClient() {
 
   const handleDialogChange = (open: boolean) => {
     setDialogOpen(open);
-    if (!open && user) {
-      fetchProducts(user.uid);
+    if (!open) {
+      fetchProducts();
     }
   }
   
@@ -440,14 +421,14 @@ export function ProductsClient() {
         product={selectedProduct}
         open={dialogOpen}
         onOpenChange={handleDialogChange}
-        onProductUpdate={() => user && fetchProducts(user.uid)}
+        onProductUpdate={() => fetchProducts()}
       />
       {productToDelete && (
         <DeleteConfirmationDialog
           productId={productToDelete}
           open={deleteDialogOpen}
           onOpenChange={setDeleteDialogOpen}
-          onSuccess={() => user && fetchProducts(user.uid)}
+          onSuccess={() => fetchProducts()}
         />
       )}
     </>

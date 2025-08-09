@@ -6,22 +6,21 @@ import { db } from './firebase';
 import type { Product, Profile } from './types';
 import { initialUser, initialProducts } from './data';
 
+const SINGLE_USER_ID = "_SINGLE_USER_";
+
 // Function to get all products for a user.
-export async function getProducts(userId: string): Promise<Product[]> {
-  if (!userId) {
-    console.warn("getProducts called without a userId.");
-    return [];
-  }
-  const productsCol = collection(db, 'users', userId, 'products');
+export async function getProducts(): Promise<Product[]> {
+  const productsCol = collection(db, 'users', SINGLE_USER_ID, 'products');
   try {
     const q = query(productsCol, orderBy("order"));
     const productSnapshot = await getDocs(q);
     const productList = productSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Product));
     
-    // If no products, return initial products for demo
     if (productList.length === 0) {
-      console.log(`No products found for user ${userId}, returning initial products.`);
-      return initialProducts.map((p, i) => ({ ...p, id: `initial-${i}` }));
+      console.log(`No products found for user, creating initial products.`);
+      await createInitialUserData();
+      const newSnapshot = await getDocs(q);
+      return newSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Product));
     }
     
     return productList;
@@ -32,19 +31,14 @@ export async function getProducts(userId: string): Promise<Product[]> {
 }
 
 // Function to get the profile for a user.
-export async function getProfile(userId: string): Promise<Profile | null> {
-   if (!userId) {
-    console.warn("getProfile called without a userId.");
-    return { ...initialUser, email: 'demo@example.com' };
-  }
-
-  const profileDocRef = doc(db, 'users', userId);
+export async function getProfile(): Promise<Profile | null> {
+  const profileDocRef = doc(db, 'users', SINGLE_USER_ID);
   try {
     const profileSnapshot = await getDoc(profileDocRef);
     if (profileSnapshot.exists()) {
       return profileSnapshot.data() as Profile;
     } else {
-      console.warn(`Profile not found for user ${userId}. Will attempt to create one.`);
+      console.warn(`Profile not found for user. A new one will be created on the next data fetch.`);
       return null;
     }
   } catch(e) {
@@ -54,11 +48,9 @@ export async function getProfile(userId: string): Promise<Profile | null> {
 }
 
 // Function to update the user profile.
-export async function updateProfile(userId: string, profile: Omit<Profile, 'email'>): Promise<{ success: boolean; message: string }> {
-  if (!userId) return { success: false, message: 'User ID not provided.' };
-
+export async function updateProfile(profile: Omit<Profile, 'email'>): Promise<{ success: boolean; message: string }> {
   try {
-    const profileRef = doc(db, 'users', userId);
+    const profileRef = doc(db, 'users', SINGLE_USER_ID);
     await setDoc(profileRef, profile, { merge: true });
     return { success: true, message: 'Profile updated successfully.' };
   } catch (error) {
@@ -68,11 +60,9 @@ export async function updateProfile(userId: string, profile: Omit<Profile, 'emai
 }
 
 // Function to add a new product.
-export async function addProduct(userId: string, product: Omit<Product, 'id' | 'clicks' | 'conversions' | 'order'>): Promise<{ success: boolean; message: string, product?: Product }> {
-  if (!userId) return { success: false, message: 'User ID not provided.' };
-
+export async function addProduct(product: Omit<Product, 'id' | 'clicks' | 'conversions' | 'order'>): Promise<{ success: boolean; message: string, product?: Product }> {
   try {
-    const productsRef = collection(db, 'users', userId, 'products');
+    const productsRef = collection(db, 'users', SINGLE_USER_ID, 'products');
     const productsSnap = await getDocs(productsRef);
     const newOrder = productsSnap.size;
 
@@ -91,11 +81,9 @@ export async function addProduct(userId: string, product: Omit<Product, 'id' | '
 }
 
 // Function to update an existing product.
-export async function updateProduct(userId: string, product: Omit<Product, 'clicks' | 'conversions' | 'order'>): Promise<{ success: boolean; message: string, product?: Product }> {
-    if (!userId) return { success: false, message: 'User ID not provided.' };
-
+export async function updateProduct(product: Omit<Product, 'clicks' | 'conversions' | 'order'>): Promise<{ success: boolean; message: string, product?: Product }> {
     try {
-        const productRef = doc(db, 'users', userId, 'products', product.id);
+        const productRef = doc(db, 'users', SINGLE_USER_ID, 'products', product.id);
         const productDoc = await getDoc(productRef);
         if (!productDoc.exists()) {
           return { success: false, message: 'Product not found.' };
@@ -124,11 +112,9 @@ export async function updateProduct(userId: string, product: Omit<Product, 'clic
 }
 
 // Function to delete a product
-export async function deleteProduct(userId: string, productId: string): Promise<{ success: boolean; message: string }> {
-  if (!userId) return { success: false, message: 'User ID not provided.' };
-  
+export async function deleteProduct(productId: string): Promise<{ success: boolean; message: string }> {
   try {
-    const productRef = doc(db, 'users', userId, 'products', productId);
+    const productRef = doc(db, 'users', SINGLE_USER_ID, 'products', productId);
     const productSnap = await getDoc(productRef);
     if (!productSnap.exists()) {
       throw new Error("Product not found!");
@@ -137,14 +123,14 @@ export async function deleteProduct(userId: string, productId: string): Promise<
 
     await runTransaction(db, async (transaction) => {
       transaction.delete(productRef);
-      const productsQuery = query(collection(db, 'users', userId, 'products'), orderBy('order'));
+      const productsQuery = query(collection(db, 'users', SINGLE_USER_ID, 'products'), orderBy('order'));
       const productsSnap = await getDocs(productsQuery);
       
       productsSnap.docs.forEach(docSnap => {
           if (docSnap.id !== productId) { 
             const p = docSnap.data();
             if (p.order > deletedOrder) {
-              transaction.update(doc(db, 'users', userId, 'products', docSnap.id), { order: p.order - 1 });
+              transaction.update(doc(db, 'users', SINGLE_USER_ID, 'products', docSnap.id), { order: p.order - 1 });
             }
           }
       });
@@ -158,12 +144,10 @@ export async function deleteProduct(userId: string, productId: string): Promise<
 }
 
 // Function to reorder products
-export async function reorderProducts(userId: string, productIds: string[]): Promise<{ success: boolean; message: string }> {
-  if (!userId) return { success: false, message: 'User ID not provided.' };
-  
+export async function reorderProducts(productIds: string[]): Promise<{ success: boolean; message: string }> {
   try {
     const batch = writeBatch(db);
-    const productsRef = collection(db, 'users', userId, 'products');
+    const productsRef = collection(db, 'users', SINGLE_USER_ID, 'products');
     productIds.forEach((id, index) => {
       const productRef = doc(productsRef, id);
       batch.update(productRef, { order: index });
@@ -177,13 +161,13 @@ export async function reorderProducts(userId: string, productIds: string[]): Pro
 }
 
 // Function to track product clicks
-export async function trackProductClick(userId: string, productId: string) {
-  if(!userId || !productId) {
-      console.error('User ID or Product ID not provided for click tracking.');
+export async function trackProductClick(productId: string) {
+  if(!productId) {
+      console.error('Product ID not provided for click tracking.');
       return;
   }
   try {
-    const productRef = doc(db, 'users', userId, 'products', productId);
+    const productRef = doc(db, 'users', SINGLE_USER_ID, 'products', productId);
     await updateDoc(productRef, {
       clicks: increment(1),
     });
@@ -194,11 +178,9 @@ export async function trackProductClick(userId: string, productId: string) {
 
 
 // Function to track a product conversion
-export async function trackProductConversion(userId: string, productId: string): Promise<{ success: boolean; message: string }> {
-  if (!userId) return { success: false, message: 'User ID not provided.' };
-
+export async function trackProductConversion(productId: string): Promise<{ success: boolean; message: string }> {
   try {
-    const productRef = doc(db, 'users', userId, 'products', productId);
+    const productRef = doc(db, 'users', SINGLE_USER_ID, 'products', productId);
     await updateDoc(productRef, {
       conversions: increment(1),
     });
@@ -210,21 +192,32 @@ export async function trackProductConversion(userId: string, productId: string):
 }
 
 // Creates the initial profile and products for a new user.
-export async function createInitialUserData(userId: string, email: string): Promise<void> {
-  const profileDocRef = doc(db, 'users', userId);
-  const productsColRef = collection(db, 'users', userId, 'products');
+export async function createInitialUserData(): Promise<void> {
+  const profileDocRef = doc(db, 'users', SINGLE_USER_ID);
+  const productsColRef = collection(db, 'users', SINGLE_USER_ID, 'products');
 
-  const batch = writeBatch(db);
+  try {
+    const docSnap = await getDoc(profileDocRef);
+    if(docSnap.exists()) {
+      console.log("User data already exists. Skipping creation.");
+      return;
+    }
 
-  // 1. Create Profile
-  const newProfile: Profile = { ...initialUser, email };
-  batch.set(profileDocRef, newProfile);
-
-  // 2. Create Initial Products
-  initialProducts.forEach((product) => {
-    const newProductRef = doc(productsColRef);
-    batch.set(newProductRef, product);
-  });
-
-  await batch.commit();
+    const batch = writeBatch(db);
+  
+    // 1. Create Profile
+    const newProfile: Profile = { ...initialUser, email: 'demo@example.com' };
+    batch.set(profileDocRef, newProfile);
+  
+    // 2. Create Initial Products
+    initialProducts.forEach((product, index) => {
+      const newProductRef = doc(productsColRef);
+      const productWithOrder = { ...product, order: index };
+      batch.set(newProductRef, productWithOrder);
+    });
+  
+    await batch.commit();
+  } catch (error) {
+    console.error("Error creating initial user data", error);
+  }
 }
