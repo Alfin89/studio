@@ -4,19 +4,20 @@ import { db } from './firebase';
 import type { Product, Profile } from './types';
 import { initialUser, initialProducts } from './data';
 
-const SINGLE_USER_ID = "_SINGLE_USER_";
+const PROFILE_DOC_ID = 'main_profile';
 
 // Function to get all products for a user.
 export async function getProducts(): Promise<Product[]> {
-  const productsCol = collection(db, 'users', SINGLE_USER_ID, 'products');
+  const productsCol = collection(db, 'products');
   try {
     const q = query(productsCol, orderBy("order"));
     const productSnapshot = await getDocs(q);
     const productList = productSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Product));
     
+    // If there are no products, create the initial sample data (including profile)
     if (productList.length === 0) {
-      console.log(`No products found for user, creating initial products.`);
-      await createInitialUserData();
+      console.log(`No products found, creating initial data.`);
+      await createInitialData();
       const newSnapshot = await getDocs(q);
       return newSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Product));
     }
@@ -35,25 +36,27 @@ export async function getProducts(): Promise<Product[]> {
 
 // Function to get the profile for a user.
 export async function getProfile(): Promise<Profile | null> {
-  const profileDocRef = doc(db, 'users', SINGLE_USER_ID);
+  const profileDocRef = doc(db, 'profile', PROFILE_DOC_ID);
   try {
     const profileSnapshot = await getDoc(profileDocRef);
     if (profileSnapshot.exists()) {
       return profileSnapshot.data() as Profile;
     } else {
-      console.warn(`Profile not found for user. A new one will be created on the next data fetch.`);
+      // If profile doesn't exist, it will be created by getProducts/createInitialData
+      console.warn(`Profile not found. It will be created on the next data fetch.`);
       return null;
     }
   } catch(e) {
      console.error("Failed to fetch profile, returning null.", e);
-     return null;
+     const defaultProfile: Profile = { ...initialUser, email: 'demo@example.com' };
+     return defaultProfile;
   }
 }
 
 // Function to update the user profile.
 export async function updateProfile(profile: Omit<Profile, 'email'>): Promise<{ success: boolean; message: string }> {
   try {
-    const profileRef = doc(db, 'users', SINGLE_USER_ID);
+    const profileRef = doc(db, 'profile', PROFILE_DOC_ID);
     await setDoc(profileRef, profile, { merge: true });
     return { success: true, message: 'Profile updated successfully.' };
   } catch (error) {
@@ -65,7 +68,7 @@ export async function updateProfile(profile: Omit<Profile, 'email'>): Promise<{ 
 // Function to add a new product.
 export async function addProduct(product: Omit<Product, 'id' | 'clicks' | 'conversions' | 'order'>): Promise<{ success: boolean; message: string, product?: Product }> {
   try {
-    const productsRef = collection(db, 'users', SINGLE_USER_ID, 'products');
+    const productsRef = collection(db, 'products');
     const productsSnap = await getDocs(productsRef);
     const newOrder = productsSnap.size;
 
@@ -86,7 +89,7 @@ export async function addProduct(product: Omit<Product, 'id' | 'clicks' | 'conve
 // Function to update an existing product.
 export async function updateProduct(product: Omit<Product, 'clicks' | 'conversions' | 'order'>): Promise<{ success: boolean; message: string, product?: Product }> {
     try {
-        const productRef = doc(db, 'users', SINGLE_USER_ID, 'products', product.id);
+        const productRef = doc(db, 'products', product.id);
         const productDoc = await getDoc(productRef);
         if (!productDoc.exists()) {
           return { success: false, message: 'Product not found.' };
@@ -117,7 +120,7 @@ export async function updateProduct(product: Omit<Product, 'clicks' | 'conversio
 // Function to delete a product
 export async function deleteProduct(productId: string): Promise<{ success: boolean; message: string }> {
   try {
-    const productRef = doc(db, 'users', SINGLE_USER_ID, 'products', productId);
+    const productRef = doc(db, 'products', productId);
     const productSnap = await getDoc(productRef);
     if (!productSnap.exists()) {
       throw new Error("Product not found!");
@@ -126,14 +129,14 @@ export async function deleteProduct(productId: string): Promise<{ success: boole
 
     await runTransaction(db, async (transaction) => {
       transaction.delete(productRef);
-      const productsQuery = query(collection(db, 'users', SINGLE_USER_ID, 'products'), orderBy('order'));
+      const productsQuery = query(collection(db, 'products'), orderBy('order'));
       const productsSnap = await getDocs(productsQuery);
       
       productsSnap.docs.forEach(docSnap => {
           if (docSnap.id !== productId) { 
             const p = docSnap.data();
             if (p.order > deletedOrder) {
-              transaction.update(doc(db, 'users', SINGLE_USER_ID, 'products', docSnap.id), { order: p.order - 1 });
+              transaction.update(doc(db, 'products', docSnap.id), { order: p.order - 1 });
             }
           }
       });
@@ -150,7 +153,7 @@ export async function deleteProduct(productId: string): Promise<{ success: boole
 export async function reorderProducts(productIds: string[]): Promise<{ success: boolean; message: string }> {
   try {
     const batch = writeBatch(db);
-    const productsRef = collection(db, 'users', SINGLE_USER_ID, 'products');
+    const productsRef = collection(db, 'products');
     productIds.forEach((id, index) => {
       const productRef = doc(productsRef, id);
       batch.update(productRef, { order: index });
@@ -170,7 +173,7 @@ export async function trackProductClick(productId: string) {
       return;
   }
   try {
-    const productRef = doc(db, 'users', SINGLE_USER_ID, 'products', productId);
+    const productRef = doc(db, 'products', productId);
     await updateDoc(productRef, {
       clicks: increment(1),
     });
@@ -183,7 +186,7 @@ export async function trackProductClick(productId: string) {
 // Function to track a product conversion
 export async function trackProductConversion(productId: string): Promise<{ success: boolean; message: string }> {
   try {
-    const productRef = doc(db, 'users', SINGLE_USER_ID, 'products', productId);
+    const productRef = doc(db, 'products', productId);
     await updateDoc(productRef, {
       conversions: increment(1),
     });
@@ -195,14 +198,14 @@ export async function trackProductConversion(productId: string): Promise<{ succe
 }
 
 // Creates the initial profile and products for a new user.
-export async function createInitialUserData(): Promise<void> {
-  const profileDocRef = doc(db, 'users', SINGLE_USER_ID);
-  const productsColRef = collection(db, 'users', SINGLE_USER_ID, 'products');
+export async function createInitialData(): Promise<void> {
+  const profileDocRef = doc(db, 'profile', PROFILE_DOC_ID);
+  const productsColRef = collection(db, 'products');
 
   try {
     const docSnap = await getDoc(profileDocRef);
     if(docSnap.exists()) {
-      console.log("User data already exists. Skipping creation.");
+      console.log("Initial data already exists. Skipping creation.");
       return;
     }
 
