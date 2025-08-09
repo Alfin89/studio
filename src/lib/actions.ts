@@ -92,8 +92,8 @@ const productFormSchema = z.object({
     .min(20, {
       message: 'Description must be at least 20 characters.',
     })
-    .max(100, {
-      message: 'Description must not be longer than 100 characters.',
+    .max(500, {
+      message: 'Description must not be longer than 500 characters.',
     }),
 });
 
@@ -264,5 +264,3 @@ export async function handleUpdateProfile(profileData: Omit<Profile, 'email'>) {
 export async function createProfileForNewUser(user: { uid: string; email: string | null }): Promise<{ success: boolean; message: string }> {
   return { success: false, message: 'This feature is disabled.' };
 }
-
-    

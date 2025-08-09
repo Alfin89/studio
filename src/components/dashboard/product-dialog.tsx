@@ -46,8 +46,8 @@ const productFormSchema = z.object({
     .min(20, {
       message: 'Description must be at least 20 characters.',
     })
-    .max(100, {
-      message: 'Description must not be longer than 100 characters.',
+    .max(500, {
+      message: 'Description must not be longer than 500 characters.',
     }),
 });
 
@@ -291,7 +291,7 @@ export function ProductDialog({ product, open, onOpenChange, onProductUpdate }: 
                     )}
                   />
                   {imageUrl && (
-                    <div className="flex justify-center rounded-lg border border-dashed border-gray-900/25 p-4">
+                    <div className="flex justify-center rounded-lg border border-dashed border-gray-900/25 p-4 mt-4">
                       <Image
                         src={imageUrl}
                         alt="Product image preview"
@@ -309,11 +309,11 @@ export function ProductDialog({ product, open, onOpenChange, onProductUpdate }: 
                     name="context"
                     render={({ field }) => (
                       <FormItem>
-                        <div className="flex justify-between items-center mb-2">
+                        <div className="flex justify-between items-center">
                           <FormLabel>Description AI Context</FormLabel>
                           <AIDescriptionButton form={form} />
                         </div>
-                        <p className="text-sm text-muted-foreground mb-2">Provide keywords or features to improve the description.</p>
+                        <p className="text-sm text-muted-foreground pt-1">Provide keywords or features to improve the description.</p>
                         <FormControl>
                           <Input placeholder="e.g. wireless, silent keys, long battery life" {...field} />
                         </FormControl>

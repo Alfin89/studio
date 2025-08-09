@@ -43,7 +43,7 @@ const prompt = ai.definePrompt({
   output: {schema: GenerateProductDescriptionOutputSchema},
   prompt: `Anda adalah seorang copywriter ahli yang berspesialisasi dalam menulis deskripsi produk yang menarik untuk pemasaran afiliasi.
 
-Berdasarkan judul dan konteks produk yang diberikan, buat deskripsi produk dalam **Bahasa Indonesia** yang menarik, informatif, dan persuasif dengan panjang **maksimal 100 karakter**.
+Berdasarkan judul dan konteks produk yang diberikan, buat deskripsi produk dalam **Bahasa Indonesia** yang menarik, informatif, dan persuasif dengan panjang **maksimal 450 karakter**.
 Deskripsi harus menyoroti fitur-fitur utama dan manfaat produk, serta mendorong calon pelanggan untuk melakukan pembelian.
 
 Judul: {{{title}}}
