@@ -116,22 +116,21 @@ export async function updateProduct(userId: string, product: Omit<Product, 'clic
           return { success: false, message: 'Product not found.' };
         }
         
-        const updatedProductData = {
-            ...productDoc.data(),
+        const dataToUpdate = {
             name: product.name,
             description: product.description,
             imageUrl: product.imageUrl,
             affiliateLink: product.affiliateLink,
+        }
+        
+        await updateDoc(productRef, dataToUpdate);
+
+        const updatedProductData = {
+            ...productDoc.data(),
+            ...dataToUpdate,
             id: product.id,
         } as Product
         
-        await setDoc(productRef, {
-            name: product.name,
-            description: product.description,
-            imageUrl: product.imageUrl,
-            affiliateLink: product.affiliateLink,
-        }, { merge: true });
-
         return { success: true, message: 'Product updated successfully.', product: updatedProductData };
     } catch (error) {
         console.error("Error updating product: ", error);
