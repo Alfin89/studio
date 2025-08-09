@@ -12,6 +12,7 @@ import { Instagram, Search, Twitter, Youtube } from 'lucide-react';
 import type { Product, Profile } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ArsenalLogo } from '@/components/icons';
+import { initialProducts, initialUser } from '@/lib/data';
 
 function PreviewPageContent() {
   const [searchQuery, setSearchQuery] = useState('');
@@ -27,15 +28,15 @@ function PreviewPageContent() {
           getProfile(),
           getProducts()
         ]);
-
-        if (!profileData) {
-          setProfile(null);
-        } else {
-          setProfile(profileData);
-          setProducts(productsData);
-        }
+        setProfile(profileData);
+        setProducts(productsData);
       } catch (error) {
-        console.error("Failed to fetch data:", error);
+        console.error("Failed to fetch data, showing initial data:", error);
+        // Fallback to initial data on error
+        const defaultProfile: Profile = { ...initialUser, email: 'demo@example.com' };
+        const productsWithIds = initialProducts.map((p, i) => ({ ...p, id: `initial-${i}`, order: i } as Product));
+        setProfile(defaultProfile);
+        setProducts(productsWithIds);
       } finally {
         setLoading(false);
       }
@@ -50,7 +51,7 @@ function PreviewPageContent() {
       product.description.toLowerCase().includes(searchQuery.toLowerCase())
   );
   
-  if (loading) {
+  if (loading || !profile) {
     return (
        <main className="container mx-auto px-4 py-12 sm:px-6 lg:px-8">
           <header className="text-center mb-12">
@@ -68,21 +69,6 @@ function PreviewPageContent() {
            </div>
        </main>
     )
-  }
-
-  if (!profile) {
-    return (
-        <div className="flex flex-col min-h-screen items-center justify-center text-center p-4">
-            <ArsenalLogo className="w-16 h-16 text-muted-foreground mb-4" />
-            <h1 className="text-2xl font-bold text-foreground mb-2">Showcase Not Found</h1>
-            <p className="text-muted-foreground mb-6">
-                Sorry, we couldn&apos;t find a showcase page for this user.
-            </p>
-            <Button asChild>
-                <Link href="/">Back to Home</Link>
-            </Button>
-        </div>
-    );
   }
 
   return (

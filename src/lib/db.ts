@@ -38,16 +38,18 @@ export async function getProducts(): Promise<Product[]> {
 export async function getProfile(): Promise<Profile | null> {
   const profileDocRef = doc(db, 'profile', PROFILE_DOC_ID);
   try {
-    const profileSnapshot = await getDoc(profileDocRef);
-    if (profileSnapshot.exists()) {
-      return profileSnapshot.data() as Profile;
-    } else {
-      // If profile doesn't exist, it will be created by getProducts/createInitialData
-      console.warn(`Profile not found. It will be created on the next data fetch.`);
-      return null;
+    let profileSnapshot = await getDoc(profileDocRef);
+    if (!profileSnapshot.exists()) {
+       console.warn(`Profile not found. Creating initial data.`);
+       await createInitialData();
+       profileSnapshot = await getDoc(profileDocRef);
+       if (!profileSnapshot.exists()) {
+           throw new Error("Failed to create and fetch profile.");
+       }
     }
+    return profileSnapshot.data() as Profile;
   } catch(e) {
-     console.error("Failed to fetch profile, returning null.", e);
+     console.error("Failed to fetch profile, returning initial profile.", e);
      const defaultProfile: Profile = { ...initialUser, email: 'demo@example.com' };
      return defaultProfile;
   }
@@ -203,8 +205,11 @@ export async function createInitialData(): Promise<void> {
   const productsColRef = collection(db, 'products');
 
   try {
-    const docSnap = await getDoc(profileDocRef);
-    if(docSnap.exists()) {
+    const profileSnap = await getDoc(profileDocRef);
+    const productsSnap = await getDocs(query(productsColRef, orderBy("order")));
+
+    // Only create data if both profile and products are missing.
+    if(profileSnap.exists() || productsSnap.size > 0) {
       console.log("Initial data already exists. Skipping creation.");
       return;
     }
