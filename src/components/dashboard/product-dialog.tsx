@@ -238,7 +238,7 @@ export function ProductDialog({ product, open, onOpenChange, onProductUpdate }: 
         <Form {...form}>
           <form action={submitFormAction} className="flex flex-col overflow-hidden h-full">
             <ScrollArea className="pr-6 -mr-6">
-              <div className="space-y-4">
+              <div className="space-y-4 py-4">
                 <FormField
                   control={form.control}
                   name="id"
