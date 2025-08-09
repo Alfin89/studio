@@ -12,7 +12,7 @@ export const initialUser: Omit<Profile, 'email'> = {
   },
 };
 
-export const initialProducts: Omit<Product, 'id'>[] = [
+export const initialProducts: Omit<Product, 'id' | 'order'>[] = [
     {
         name: 'My Awesome Gadget',
         description: 'This is the best gadget ever. It has all the features you need and more. You will love it.',
@@ -20,7 +20,6 @@ export const initialProducts: Omit<Product, 'id'>[] = [
         affiliateLink: '#',
         clicks: 120,
         conversions: 24,
-        order: 0,
     },
     {
         name: 'The Ultimate Productivity Tool',
@@ -29,7 +28,6 @@ export const initialProducts: Omit<Product, 'id'>[] = [
         affiliateLink: '#',
         clicks: 98,
         conversions: 15,
-        order: 1,
     },
      {
         name: 'Must-Have Kitchen Appliance',
@@ -38,6 +36,5 @@ export const initialProducts: Omit<Product, 'id'>[] = [
         affiliateLink: '#',
         clicks: 75,
         conversions: 10,
-        order: 2,
     },
 ];

@@ -18,10 +18,16 @@ export async function getProducts(userId: string): Promise<Product[]> {
     const productSnapshot = await getDocs(q);
     const productList = productSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Product));
     
+    // If no products, return initial products for demo
+    if (productList.length === 0) {
+      console.log(`No products found for user ${userId}, returning initial products.`);
+      return initialProducts.map((p, i) => ({ ...p, id: `initial-${i}` }));
+    }
+    
     return productList;
   } catch(e) {
-    console.error("Failed to fetch products, returning empty array.", e);
-    return [];
+    console.error("Failed to fetch products, returning initial products.", e);
+    return initialProducts.map((p, i) => ({ ...p, id: `initial-${i}` }));
   }
 }
 
@@ -29,7 +35,7 @@ export async function getProducts(userId: string): Promise<Product[]> {
 export async function getProfile(userId: string): Promise<Profile | null> {
    if (!userId) {
     console.warn("getProfile called without a userId.");
-    return null;
+    return { ...initialUser, email: 'demo@example.com' };
   }
 
   const profileDocRef = doc(db, 'users', userId);

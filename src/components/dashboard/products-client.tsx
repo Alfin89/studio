@@ -273,8 +273,12 @@ export function ProductsClient() {
     if (user) {
       fetchProducts(user.uid);
     } else {
-      setLoading(false);
-      setProducts([]);
+      // If no user, maybe we are in a loading state or anon state
+      // For now, let's assume anon will be handled by onAuthStateChanged
+      // and we just need to wait for a user object.
+      // If you want to show products even for logged-out users from a default set,
+      // you can call fetchProducts with a default/demo user ID here.
+      setLoading(false); // Stop loading if no user is found after check.
     }
   }, [user, fetchProducts]);
 

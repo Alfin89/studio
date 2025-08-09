@@ -1,3 +1,4 @@
+
 export type Product = {
   id: string;
   name: string;
@@ -6,7 +7,7 @@ export type Product = {
   affiliateLink: string;
   clicks: number;
   conversions: number;
-  order: number;
+  order?: number;
 };
 
 export type Profile = {

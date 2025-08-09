@@ -55,10 +55,11 @@ function AuthLoader({ children, onUserLoad }: { children: React.ReactNode, onUse
         // If no user, sign in anonymously
         try {
           const userCredential = await signInAnonymously();
-          // onAuthStateChanged will be re-triggered
+          // onAuthStateChanged will be re-triggered, so no need to call onUserLoad here
         } catch (error) {
           console.error("Anonymous sign-in failed:", error);
           setLoading(false);
+          onUserLoad(null);
         }
       }
     });

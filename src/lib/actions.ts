@@ -126,7 +126,7 @@ export async function handleProductSubmit(prevState: any, formData: FormData) {
       revalidatePath('/dashboard');
       revalidatePath('/dashboard/analytics');
       revalidatePath('/preview/[[...userId]]', 'page');
-      return { success: true, message: result.message };
+      return { success: true, message: result.message, product: result.product };
     } else {
       return { success: false, message: result.message };
     }
