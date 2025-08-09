@@ -103,8 +103,8 @@ export async function handleProductSubmit(prevState: any, formData: FormData) {
   if (!validatedFields.success) {
     const firstError = Object.values(validatedFields.error.flatten().fieldErrors)[0]?.[0];
     return {
-      message: firstError || 'Validation Error.',
       success: false,
+      message: firstError || 'Validation Error.',
     };
   }
     
