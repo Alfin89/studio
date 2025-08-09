@@ -8,6 +8,8 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import type { Profile, Product } from './types';
 import { getUserIdFromCookie } from './auth-server';
+import { getAdminApp } from './firebase-admin';
+import { cookies } from 'next/headers';
 
 
 const generateDescriptionSchema = z.object({
@@ -262,16 +264,7 @@ export async function handleUpdateProfile(profileData: Omit<Profile, 'email'>) {
     return result;
 }
 
-const createSessionSchema = z.object({
-  idToken: z.string(),
-});
-
 export async function createSession(idToken: string): Promise<{ success: boolean; message: string }> {
-  const validatedFields = createSessionSchema.safeParse({ idToken });
-  if (!validatedFields.success) {
-    return { success: false, message: "Invalid ID token." };
-  }
-
   const expiresIn = 60 * 60 * 24 * 5 * 1000; // 5 days
   try {
     const sessionCookie = await getAdminApp().auth().createSessionCookie(idToken, { expiresIn });

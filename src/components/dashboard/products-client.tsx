@@ -36,7 +36,8 @@ import {
 import { cn } from '@/lib/utils';
 import { getProducts } from '@/lib/db';
 import { Skeleton } from '@/components/ui/skeleton';
-import { getUserIdFromCookie } from '@/lib/auth-server'; // We need this to get the ID on the client now.
+import { onAuthStateChanged } from '@/lib/auth-client';
+import type { User } from 'firebase/auth';
 
 function DeleteConfirmationDialog({
   productId,
@@ -244,13 +245,15 @@ export function ProductsClient() {
   const [productToDelete, setProductToDelete] = useState<string>('');
   const [reorderState, reorderAction, isReordering] = useActionState(handleReorderProducts, { success: false, message: '' });
   const { toast } = useToast();
-  const [userId, setUserId] = useState<string | null>(null);
+  const [user, setUser] = useState<User | null>(null);
 
   const originalOrder = useRef<Product[]>([]);
 
   useEffect(() => {
-    // We need to fetch the userId on the client side now
-    getUserIdFromCookie().then(id => setUserId(id));
+    const unsubscribe = onAuthStateChanged((user) => {
+      setUser(user);
+    });
+    return () => unsubscribe();
   }, []);
 
   const fetchProducts = useCallback(async (uid: string) => {
@@ -267,10 +270,13 @@ export function ProductsClient() {
   }, [toast]);
   
   useEffect(() => {
-    if (userId) {
-      fetchProducts(userId);
+    if (user) {
+      fetchProducts(user.uid);
+    } else {
+      setLoading(false);
+      setProducts([]);
     }
-  }, [userId, fetchProducts]);
+  }, [user, fetchProducts]);
 
 
   useEffect(() => {
@@ -322,12 +328,12 @@ export function ProductsClient() {
 
   const handleDialogChange = (open: boolean) => {
     setDialogOpen(open);
-    if (!open && userId) {
-      fetchProducts(userId);
+    if (!open && user) {
+      fetchProducts(user.uid);
     }
   }
   
-  if (loading || !userId) {
+  if (loading) {
     return (
         <Card>
           <CardHeader>
@@ -430,14 +436,14 @@ export function ProductsClient() {
         product={selectedProduct}
         open={dialogOpen}
         onOpenChange={handleDialogChange}
-        onProductUpdate={() => fetchProducts(userId)}
+        onProductUpdate={() => user && fetchProducts(user.uid)}
       />
       {productToDelete && (
         <DeleteConfirmationDialog
           productId={productToDelete}
           open={deleteDialogOpen}
           onOpenChange={setDeleteDialogOpen}
-          onSuccess={() => fetchProducts(userId)}
+          onSuccess={() => user && fetchProducts(user.uid)}
         />
       )}
     </>

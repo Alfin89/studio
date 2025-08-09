@@ -34,7 +34,8 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { handleUpdateProfile } from '@/lib/actions';
-import { getUserIdFromCookie } from '@/lib/auth-server';
+import { onAuthStateChanged } from '@/lib/auth-client';
+import type { User } from 'firebase/auth';
 
 const profileFormSchema = z.object({
   name: z.string().min(2, {
@@ -57,7 +58,7 @@ export default function SettingsPage() {
   const { toast } = useToast();
   const router = useRouter();
   const [loading, setLoading] = useState(true);
-  const [userId, setUserId] = useState<string | null>(null);
+  const [user, setUser] = useState<User | null>(null);
 
   const form = useForm<ProfileFormValues>({
     resolver: zodResolver(profileFormSchema),
@@ -71,20 +72,23 @@ export default function SettingsPage() {
   });
   
   useEffect(() => {
-    getUserIdFromCookie().then(id => setUserId(id));
+    const unsubscribe = onAuthStateChanged((user) => {
+      setUser(user);
+    });
+    return () => unsubscribe();
   }, []);
 
   useEffect(() => {
-    if (!userId) return;
+    if (!user) return;
     
-    getProfile(userId)
+    getProfile(user.uid)
       .then(profile => {
         if (profile) {
           form.reset(profile);
         }
       })
       .finally(() => setLoading(false));
-  }, [userId, form]);
+  }, [user, form]);
 
   async function onSubmit(data: ProfileFormValues) {
     const result = await handleUpdateProfile(data);
