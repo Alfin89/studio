@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { onAuthStateChanged, signInAnonymously } from '@/lib/auth-client';
+import { onAuthStateChanged, signInAnonymously, logout } from '@/lib/auth-client';
 import type { User } from 'firebase/auth';
 import { ArsenalLogo } from '@/components/icons';
 import { Button } from '@/components/ui/button';
@@ -39,7 +39,7 @@ import { useToast } from '@/hooks/use-toast';
 import { getProfile } from '@/lib/db';
 import { Profile } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
-import { createSession, handleCreateInitialUserData, clearSession } from '@/lib/actions';
+import { handleCreateInitialUserData } from '@/lib/actions';
 
 function AuthLoader({ children, onUserLoad }: { children: React.ReactNode, onUserLoad: (user: User | null) => void }) {
   const [loading, setLoading] = useState(true);
@@ -48,14 +48,10 @@ function AuthLoader({ children, onUserLoad }: { children: React.ReactNode, onUse
     const unsubscribe = onAuthStateChanged(async (user) => {
       if (user) {
         onUserLoad(user);
-        const idToken = await user.getIdToken();
-        await createSession(idToken);
         setLoading(false);
       } else {
-        // If no user, sign in anonymously
         try {
-          const userCredential = await signInAnonymously();
-          // onAuthStateChanged will be re-triggered, so no need to call onUserLoad here
+          await signInAnonymously();
         } catch (error) {
           console.error("Anonymous sign-in failed:", error);
           setLoading(false);
@@ -138,7 +134,7 @@ export default function DashboardLayout({
   }, [user, toast]);
 
   const handleLogout = async () => {
-    await clearSession();
+    await logout();
     router.push('/');
   }
 

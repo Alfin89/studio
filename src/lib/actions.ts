@@ -264,18 +264,6 @@ export async function handleUpdateProfile(profileData: Omit<Profile, 'email'>) {
     return result;
 }
 
-export async function createSession(idToken: string): Promise<{ success: boolean; message: string }> {
-  const expiresIn = 60 * 60 * 24 * 5 * 1000; // 5 days
-  try {
-    const sessionCookie = await getAdminApp().auth().createSessionCookie(idToken, { expiresIn });
-    cookies().set('session', sessionCookie, { maxAge: expiresIn, httpOnly: true, secure: true });
-    return { success: true, message: 'Session created successfully.' };
-  } catch (error) {
-    console.error('Error creating session:', error);
-    return { success: false, message: 'Failed to create session.' };
-  }
-}
-
 export async function handleCreateInitialUserData(userId: string, email: string) {
   try {
     await createInitialUserData(userId, email);
@@ -283,15 +271,5 @@ export async function handleCreateInitialUserData(userId: string, email: string)
   } catch (error) {
     console.error('Failed to create initial user data', error);
     return { success: false };
-  }
-}
-
-export async function clearSession(): Promise<{ success: boolean; message: string }> {
-  try {
-    cookies().delete('session');
-    return { success: true, message: 'Session cleared.' };
-  } catch (error) {
-    console.error('Failed to clear session', error);
-    return { success: false, message: 'Failed to clear session.' };
   }
 }
