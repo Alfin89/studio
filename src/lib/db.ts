@@ -12,45 +12,39 @@ export async function getProducts(): Promise<Product[]> {
     const productsCol = collection(db, 'products');
     const q = query(productsCol, orderBy("order"));
     const productSnapshot = await getDocs(q);
-    const productList = productSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Product));
-    
-    if (productList.length === 0) {
+
+    if (productSnapshot.empty) {
       console.log(`No products found, creating initial data.`);
       await createInitialData();
       const newSnapshot = await getDocs(q);
       return newSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Product));
     }
     
-    return productList;
+    return productSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Product));
   } catch(e) {
-    console.error("Failed to fetch products, returning initial products.", e);
-    const productsWithIds = initialProducts.map((p, i) => ({ 
-        ...p, 
-        id: `initial-${i}`, 
-        order: i 
-    }));
-    return productsWithIds as Product[];
+    console.error("Failed to fetch products, returning an empty array.", e);
+    return [];
   }
 }
 
 // Function to get the profile for a user.
-export async function getProfile(): Promise<Profile> {
+export async function getProfile(): Promise<Profile | null> {
   const profileDocRef = doc(db, 'profile', PROFILE_DOC_ID);
   try {
-    let profileSnapshot = await getDoc(profileDocRef);
+    const profileSnapshot = await getDoc(profileDocRef);
     if (!profileSnapshot.exists()) {
-       console.warn(`Profile not found. Creating initial data.`);
+       console.warn(`Profile not found. Attempting to create initial data.`);
        await createInitialData();
-       profileSnapshot = await getDoc(profileDocRef);
-       if (!profileSnapshot.exists()) {
-           throw new Error("Failed to create and fetch profile.");
+       const newSnapshot = await getDoc(profileDocRef);
+       if (newSnapshot.exists()) {
+           return newSnapshot.data() as Profile;
        }
+       return null;
     }
     return profileSnapshot.data() as Profile;
   } catch(e) {
-     console.error("Failed to fetch profile, returning initial profile.", e);
-     const defaultProfile: Profile = { ...initialUser, email: 'demo@example.com' };
-     return defaultProfile;
+     console.error("Failed to fetch profile.", e);
+     return null;
   }
 }
 
@@ -80,7 +74,8 @@ export async function addProduct(product: Omit<Product, 'id' | 'clicks' | 'conve
       order: newOrder
     };
     const docRef = await addDoc(productsRef, newProductData);
-    return { success: true, message: 'Product added successfully.', product: {id: docRef.id, ...newProductData} };
+    const newProduct = { id: docRef.id, ...newProductData };
+    return { success: true, message: 'Product added successfully.', product: newProduct };
   } catch (error) {
     console.error("Error adding product: ", error);
     return { success: false, message: 'Failed to add product.' };
@@ -161,7 +156,8 @@ export async function reorderProducts(productIds: string[]): Promise<{ success: 
     });
     await batch.commit();
     return { success: true, message: 'Products reordered successfully.' };
-  } catch (error) {
+  } catch (error)
+ {
     console.error("Error reordering products: ", error);
     return { success: false, message: 'Failed to reorder products.' };
   }
@@ -208,7 +204,7 @@ export async function createInitialData(): Promise<void> {
     const productsSnap = await getDocs(query(productsColRef));
 
     // Only create data if both profile and products are missing.
-    if(profileSnap.exists() || productsSnap.size > 0) {
+    if(profileSnap.exists() || !productsSnap.empty) {
       console.log("Initial data already exists. Skipping creation.");
       return;
     }
@@ -227,6 +223,7 @@ export async function createInitialData(): Promise<void> {
     });
   
     await batch.commit();
+    console.log("Successfully created initial data.");
   } catch (error) {
     console.error("Error creating initial user data", error);
   }

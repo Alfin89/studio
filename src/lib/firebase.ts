@@ -14,10 +14,10 @@ const firebaseConfig = {
 
 
 let app: FirebaseApp;
-try {
-  app = getApp();
-} catch (e) {
+if (!getApps().length) {
   app = initializeApp(firebaseConfig);
+} else {
+  app = getApp();
 }
 
 const db = getFirestore(app);
