@@ -31,6 +31,7 @@ import { useToast } from '@/hooks/use-toast';
 import { handleGenerateDescription, handleProductSubmit, handleGenerateImage } from '@/lib/actions';
 import type { Product } from '@/lib/types';
 import { getUserIdFromCookie } from '@/lib/auth-server';
+import { ScrollArea } from '../ui/scroll-area';
 
 const productFormSchema = z.object({
   id: z.string().optional(),
@@ -235,106 +236,107 @@ export function ProductDialog({ product, open, onOpenChange, onProductUpdate }: 
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
-          <form action={submitFormAction} className="space-y-4">
-             <FormField
-                control={form.control}
-                name="id"
-                render={({ field }) => (
-                  <Input type="hidden" {...field} />
-                )}
-              />
-
-            <FormField
-              control={form.control}
-              name="name"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Product Name</FormLabel>
-                  <FormControl>
-                    <Input placeholder="e.g. Ergonomic Mechanical Keyboard" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-             <FormField
-                control={form.control}
-                name="affiliateLink"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Affiliate Link</FormLabel>
-                    <FormControl>
-                      <Input placeholder="https://your-affiliate-link.com" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="imageUrl"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Image URL</FormLabel>
-                    <div className="flex items-center">
+          <form action={submitFormAction} className="flex flex-col overflow-hidden h-full">
+            <ScrollArea className="pr-6 -mr-6">
+              <div className="space-y-4">
+                <FormField
+                  control={form.control}
+                  name="id"
+                  render={({ field }) => (
+                    <Input type="hidden" {...field} />
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="name"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Product Name</FormLabel>
                       <FormControl>
-                        <Input placeholder="https://image-url.com/image.png" {...field} />
+                        <Input placeholder="e.g. Ergonomic Mechanical Keyboard" {...field} />
                       </FormControl>
-                      <AIImageButton form={form} />
-                    </div>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              {imageUrl && (
-                <div className="flex justify-center rounded-lg border border-dashed border-gray-900/25 p-4">
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="affiliateLink"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Affiliate Link</FormLabel>
+                      <FormControl>
+                        <Input placeholder="https://your-affiliate-link.com" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="imageUrl"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Image URL</FormLabel>
+                      <div className="flex items-center">
+                        <FormControl>
+                          <Input placeholder="https://image-url.com/image.png" {...field} />
+                        </FormControl>
+                        <AIImageButton form={form} />
+                      </div>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                {imageUrl && (
+                  <div className="flex justify-center rounded-lg border border-dashed border-gray-900/25 p-4">
                     <Image
-                        src={imageUrl}
-                        alt="Product image preview"
-                        width={200}
-                        height={200}
-                        className="rounded-md object-contain"
+                      src={imageUrl}
+                      alt="Product image preview"
+                      width={200}
+                      height={200}
+                      className="rounded-md object-contain"
                     />
-                </div>
-              )}
-            
-            <div className="space-y-2 rounded-lg border bg-background/10 p-4">
-               <FormField
-                control={form.control}
-                name="context"
-                render={({ field }) => (
-                  <FormItem>
-                    <div className="flex justify-between items-center mb-2">
-                      <FormLabel>Description AI Context</FormLabel>
-                      <AIDescriptionButton form={form} />
-                    </div>
-                     <p className="text-sm text-muted-foreground mb-2">Provide keywords or features to improve the description.</p>
-                    <FormControl>
-                      <Input placeholder="e.g. wireless, silent keys, long battery life" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
+                  </div>
                 )}
-              />
-            </div>
-            
-            <FormField
-              control={form.control}
-              name="description"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Description</FormLabel>
-                  <FormControl>
-                    <Textarea
-                      placeholder="A compelling product description..."
-                      className="resize-y min-h-[100px]"
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+                <div className="space-y-2 rounded-lg border bg-background/10 p-4">
+                  <FormField
+                    control={form.control}
+                    name="context"
+                    render={({ field }) => (
+                      <FormItem>
+                        <div className="flex justify-between items-center mb-2">
+                          <FormLabel>Description AI Context</FormLabel>
+                          <AIDescriptionButton form={form} />
+                        </div>
+                        <p className="text-sm text-muted-foreground mb-2">Provide keywords or features to improve the description.</p>
+                        <FormControl>
+                          <Input placeholder="e.g. wireless, silent keys, long battery life" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+                <FormField
+                  control={form.control}
+                  name="description"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Description</FormLabel>
+                      <FormControl>
+                        <Textarea
+                          placeholder="A compelling product description..."
+                          className="resize-y min-h-[100px]"
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+            </ScrollArea>
             <DialogFooter>
               <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
               <Button type="submit" disabled={isSubmitPending}>
