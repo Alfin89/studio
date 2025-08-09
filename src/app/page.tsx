@@ -23,8 +23,8 @@ const features = [
   },
   {
     icon: <Link2 className="h-8 w-8 text-primary" />,
-    title: 'Shareable Link',
-    description: 'Get a unique, professional-looking page to showcase all your products. Perfect for your bio!',
+    title: 'Halaman Showcase Publik',
+    description: 'Dapatkan satu halaman landas pribadi yang elegan untuk menampilkan semua produk afiliasi Anda. Halaman ini berfungsi sebagai etalase profesional yang bisa Anda bagikan di bio media sosial, email, atau di mana pun audiens Anda berada, yang dirancang untuk mendorong konversi.',
   },
 ];
 
