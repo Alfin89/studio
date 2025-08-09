@@ -31,12 +31,6 @@ const nextConfig: NextConfig = {
       }
     ],
   },
-  experimental: {
-    serverActions: {
-        // Allow returning more data from server actions
-        bodySizeLimit: '2mb',
-    }
-  }
 };
 
 export default nextConfig;
