@@ -3,10 +3,10 @@
 
 import { generateProductDescription } from '@/ai/flows/generate-product-description';
 import { generateProductImage } from '@/ai/flows/generate-product-image';
-import { addProduct, updateProduct, deleteProduct, trackProductConversion, reorderProducts, updateProfile as dbUpdateProfile, createProfileForNewUser as dbCreateProfileForNewUser } from '@/lib/db';
+import { addProduct, updateProduct, deleteProduct, trackProductConversion, reorderProducts, updateProfile as dbUpdateProfile, createInitialUserData } from '@/lib/db';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
-import type { Profile } from './types';
+import type { Profile, Product } from './types';
 import { getUserIdFromCookie } from './auth-server';
 
 
@@ -113,7 +113,7 @@ export async function handleProductSubmit(prevState: any, formData: FormData) {
     };
   }
     
-  const { id, ...productData } = validatedFields.data;
+  const { id, context, ...productData } = validatedFields.data;
 
   try {
     const result = id 
@@ -262,6 +262,43 @@ export async function handleUpdateProfile(profileData: Omit<Profile, 'email'>) {
     return result;
 }
 
-export async function createProfileForNewUser(user: { uid: string; email: string | null }): Promise<{ success: boolean; message: string }> {
-  return { success: false, message: 'This feature is disabled.' };
+const createSessionSchema = z.object({
+  idToken: z.string(),
+});
+
+export async function createSession(idToken: string): Promise<{ success: boolean; message: string }> {
+  const validatedFields = createSessionSchema.safeParse({ idToken });
+  if (!validatedFields.success) {
+    return { success: false, message: "Invalid ID token." };
+  }
+
+  const expiresIn = 60 * 60 * 24 * 5 * 1000; // 5 days
+  try {
+    const sessionCookie = await getAdminApp().auth().createSessionCookie(idToken, { expiresIn });
+    cookies().set('session', sessionCookie, { maxAge: expiresIn, httpOnly: true, secure: true });
+    return { success: true, message: 'Session created successfully.' };
+  } catch (error) {
+    console.error('Error creating session:', error);
+    return { success: false, message: 'Failed to create session.' };
+  }
+}
+
+export async function handleCreateInitialUserData(userId: string, email: string) {
+  try {
+    await createInitialUserData(userId, email);
+    return { success: true };
+  } catch (error) {
+    console.error('Failed to create initial user data', error);
+    return { success: false };
+  }
+}
+
+export async function clearSession(): Promise<{ success: boolean; message: string }> {
+  try {
+    cookies().delete('session');
+    return { success: true, message: 'Session cleared.' };
+  } catch (error) {
+    console.error('Failed to clear session', error);
+    return { success: false, message: 'Failed to clear session.' };
+  }
 }

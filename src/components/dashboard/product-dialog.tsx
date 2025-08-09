@@ -30,7 +30,6 @@ import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { handleGenerateDescription, handleProductSubmit, handleGenerateImage } from '@/lib/actions';
 import type { Product } from '@/lib/types';
-import { getUserIdFromCookie } from '@/lib/auth-server';
 import { ScrollArea } from '../ui/scroll-area';
 
 const productFormSchema = z.object({
@@ -236,7 +235,7 @@ export function ProductDialog({ product, open, onOpenChange, onProductUpdate }: 
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
-          <form action={submitFormAction} className="flex-1 flex flex-col overflow-hidden space-y-4">
+          <form action={submitFormAction} className="flex-1 flex flex-col overflow-hidden space-y-4 h-full">
             <ScrollArea className="flex-1 pr-6 -mr-6">
               <div className="space-y-4 py-4">
                 <Input type="hidden" {...form.register('id')} />

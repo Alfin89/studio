@@ -25,6 +25,7 @@ function PreviewPageContent({ userId }: { userId: string }) {
         setLoading(false);
         return;
       }
+      setLoading(true);
       try {
         const [profileData, productsData] = await Promise.all([
           getProfile(userId),

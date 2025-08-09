@@ -34,7 +34,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { handleUpdateProfile } from '@/lib/actions';
-import { initialUser } from '@/lib/data';
+import { getUserIdFromCookie } from '@/lib/auth-server';
 
 const profileFormSchema = z.object({
   name: z.string().min(2, {
@@ -53,12 +53,11 @@ const profileFormSchema = z.object({
 
 type ProfileFormValues = z.infer<typeof profileFormSchema>;
 
-const HARDCODED_USER_ID = "_SINGLE_USER_";
-
 export default function SettingsPage() {
   const { toast } = useToast();
   const router = useRouter();
   const [loading, setLoading] = useState(true);
+  const [userId, setUserId] = useState<string | null>(null);
 
   const form = useForm<ProfileFormValues>({
     resolver: zodResolver(profileFormSchema),
@@ -70,18 +69,22 @@ export default function SettingsPage() {
     },
     mode: 'onChange',
   });
+  
+  useEffect(() => {
+    getUserIdFromCookie().then(id => setUserId(id));
+  }, []);
 
   useEffect(() => {
-    getProfile(HARDCODED_USER_ID)
+    if (!userId) return;
+    
+    getProfile(userId)
       .then(profile => {
         if (profile) {
           form.reset(profile);
-        } else {
-          form.reset(initialUser);
         }
       })
       .finally(() => setLoading(false));
-  }, [form]);
+  }, [userId, form]);
 
   async function onSubmit(data: ProfileFormValues) {
     const result = await handleUpdateProfile(data);

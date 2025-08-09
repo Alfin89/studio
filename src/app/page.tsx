@@ -57,7 +57,7 @@ export default function Home() {
           <div className="mt-10">
             <Button size="lg" asChild>
               <Link href="/dashboard">
-                Get Started
+                Get Started For Free
                 <ArrowRight className="ml-2 h-5 w-5" />
               </Link>
             </Button>

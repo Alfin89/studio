@@ -40,6 +40,7 @@ import { Button } from '@/components/ui/button';
 import { handleTrackConversion } from '@/lib/actions';
 import { useToast } from '@/hooks/use-toast';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { getUserIdFromCookie } from '@/lib/auth-server';
 
 
 const chartConfig = {
@@ -53,9 +54,6 @@ const conversionInitialState = {
   success: false,
   message: '',
 };
-
-const HARDCODED_USER_ID = "_SINGLE_USER_";
-
 
 function TrackConversionButton({ productId }: { productId: string }) {
   const { toast } = useToast();
@@ -98,13 +96,20 @@ function TrackConversionButton({ productId }: { productId: string }) {
 export default function AnalyticsPage() {
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
+  const [userId, setUserId] = useState<string | null>(null);
   const isMobile = useIsMobile();
+  
+  useEffect(() => {
+    getUserIdFromCookie().then(id => setUserId(id));
+  }, []);
 
   useEffect(() => {
+    if (!userId) return;
+
     async function fetchData() {
       setLoading(true);
       try {
-        const fetchedProducts = await getProducts(HARDCODED_USER_ID);
+        const fetchedProducts = await getProducts(userId);
         setProducts(fetchedProducts);
       } catch (error) {
         console.error("Failed to fetch products:", error);
@@ -113,7 +118,7 @@ export default function AnalyticsPage() {
       }
     }
     fetchData();
-  }, []);
+  }, [userId]);
 
   const totalProducts = products.length;
   const totalClicks = products.reduce((sum, p) => sum + p.clicks, 0);

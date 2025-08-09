@@ -36,18 +36,7 @@ import {
 import { cn } from '@/lib/utils';
 import { getProducts } from '@/lib/db';
 import { Skeleton } from '@/components/ui/skeleton';
-
-const HARDCODED_USER_ID = "_SINGLE_USER_";
-
-const deleteInitialState = {
-  success: false,
-  message: '',
-};
-
-const reorderInitialState = {
-    success: false,
-    message: '',
-};
+import { getUserIdFromCookie } from '@/lib/auth-server'; // We need this to get the ID on the client now.
 
 function DeleteConfirmationDialog({
   productId,
@@ -61,7 +50,7 @@ function DeleteConfirmationDialog({
   onSuccess: () => void;
 }) {
   const { toast } = useToast();
-  const [state, formAction, isPending] = useActionState(handleDeleteProduct, deleteInitialState);
+  const [state, formAction, isPending] = useActionState(handleDeleteProduct, { success: false, message: '' });
 
   useEffect(() => {
     if (state.message === '') return;
@@ -253,10 +242,16 @@ export function ProductsClient() {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<Product | undefined>(undefined);
   const [productToDelete, setProductToDelete] = useState<string>('');
-  const [reorderState, reorderAction, isReordering] = useActionState(handleReorderProducts, reorderInitialState);
+  const [reorderState, reorderAction, isReordering] = useActionState(handleReorderProducts, { success: false, message: '' });
   const { toast } = useToast();
+  const [userId, setUserId] = useState<string | null>(null);
 
   const originalOrder = useRef<Product[]>([]);
+
+  useEffect(() => {
+    // We need to fetch the userId on the client side now
+    getUserIdFromCookie().then(id => setUserId(id));
+  }, []);
 
   const fetchProducts = useCallback(async (uid: string) => {
     setLoading(true);
@@ -272,8 +267,10 @@ export function ProductsClient() {
   }, [toast]);
   
   useEffect(() => {
-    fetchProducts(HARDCODED_USER_ID);
-  }, [fetchProducts]);
+    if (userId) {
+      fetchProducts(userId);
+    }
+  }, [userId, fetchProducts]);
 
 
   useEffect(() => {
@@ -325,12 +322,12 @@ export function ProductsClient() {
 
   const handleDialogChange = (open: boolean) => {
     setDialogOpen(open);
-    if (!open) {
-      fetchProducts(HARDCODED_USER_ID);
+    if (!open && userId) {
+      fetchProducts(userId);
     }
   }
   
-  if (loading) {
+  if (loading || !userId) {
     return (
         <Card>
           <CardHeader>
@@ -433,14 +430,14 @@ export function ProductsClient() {
         product={selectedProduct}
         open={dialogOpen}
         onOpenChange={handleDialogChange}
-        onProductUpdate={() => fetchProducts(HARDCODED_USER_ID)}
+        onProductUpdate={() => fetchProducts(userId)}
       />
       {productToDelete && (
         <DeleteConfirmationDialog
           productId={productToDelete}
           open={deleteDialogOpen}
           onOpenChange={setDeleteDialogOpen}
-          onSuccess={() => fetchProducts(HARDCODED_USER_ID)}
+          onSuccess={() => fetchProducts(userId)}
         />
       )}
     </>

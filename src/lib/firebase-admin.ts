@@ -1,5 +1,6 @@
 
 import * as admin from 'firebase-admin';
+import { cookies } from 'next/headers';
 
 const serviceAccount = process.env.FIREBASE_SERVICE_ACCOUNT_KEY
   ? JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_KEY)
@@ -12,7 +13,7 @@ export function getAdminApp() {
     }
     
     if (!serviceAccount) {
-        throw new Error('FIREBASE_SERVICE_ACCOUNT_KEY environment variable is not set.');
+        throw new Error('FIREBASE_SERVICE_ACCOUNT_KEY environment variable is not set. Please ensure it is available in your environment.');
     }
 
     try {
@@ -30,5 +31,3 @@ export function getAdminApp() {
         throw e; // Rethrow the error if it's not a duplicate app error
     }
 }
-
-export const adminAuth = getAdminApp().auth();

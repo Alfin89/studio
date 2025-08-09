@@ -1,5 +1,5 @@
 
-'use client'; // This file is used by client components, so it should not be 'use server'
+'use client'; 
 
 import { collection, getDocs, doc, getDoc, setDoc, runTransaction, deleteDoc, updateDoc, increment, addDoc, writeBatch, query, orderBy } from 'firebase/firestore';
 import { db } from './firebase'; 
@@ -18,20 +18,6 @@ export async function getProducts(userId: string): Promise<Product[]> {
     const productSnapshot = await getDocs(q);
     const productList = productSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Product));
     
-    // If a user has no products, and it's the first time for the single user, create them.
-    if (productList.length === 0 && userId === "_SINGLE_USER_") {
-        console.log("No products found for single user, creating initial set...");
-        const batch = writeBatch(db);
-        initialProducts.forEach((product) => {
-            const newProductRef = doc(productsCol);
-            batch.set(newProductRef, product);
-        });
-        await batch.commit();
-        // Refetch after creation
-        const newSnapshot = await getDocs(q);
-        return newSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Product));
-    }
-
     return productList;
   } catch(e) {
     console.error("Failed to fetch products, returning empty array.", e);
@@ -52,15 +38,8 @@ export async function getProfile(userId: string): Promise<Profile | null> {
     if (profileSnapshot.exists()) {
       return profileSnapshot.data() as Profile;
     } else {
-        // If profile doesn't exist for the single user, create it.
-        if (userId === '_SINGLE_USER_') {
-            console.log("No profile found for single user, creating one...");
-            const newProfile: Profile = { ...initialUser, email: 'user@example.com' };
-            await setDoc(profileDocRef, newProfile);
-            return newProfile;
-        }
-        console.warn(`Profile not found for user ${userId}.`);
-        return null;
+      console.warn(`Profile not found for user ${userId}. Will attempt to create one.`);
+      return null;
     }
   } catch(e) {
      console.error("Failed to fetch profile, returning null.", e);
@@ -116,7 +95,6 @@ export async function updateProduct(userId: string, product: Omit<Product, 'clic
           return { success: false, message: 'Product not found.' };
         }
         
-        // Ensure all fields from the form are included in the update
         const dataToUpdate = {
             name: product.name,
             description: product.description,
@@ -225,4 +203,22 @@ export async function trackProductConversion(userId: string, productId: string):
   }
 }
 
-    
+// Creates the initial profile and products for a new user.
+export async function createInitialUserData(userId: string, email: string): Promise<void> {
+  const profileDocRef = doc(db, 'users', userId);
+  const productsColRef = collection(db, 'users', userId, 'products');
+
+  const batch = writeBatch(db);
+
+  // 1. Create Profile
+  const newProfile: Profile = { ...initialUser, email };
+  batch.set(profileDocRef, newProfile);
+
+  // 2. Create Initial Products
+  initialProducts.forEach((product) => {
+    const newProductRef = doc(productsColRef);
+    batch.set(newProductRef, product);
+  });
+
+  await batch.commit();
+}
