@@ -8,8 +8,8 @@ const PROFILE_DOC_ID = 'main_profile';
 
 // Function to get all products for a user.
 export async function getProducts(): Promise<Product[]> {
-  const productsCol = collection(db, 'products');
   try {
+    const productsCol = collection(db, 'products');
     const q = query(productsCol, orderBy("order"));
     const productSnapshot = await getDocs(q);
     const productList = productSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Product));
@@ -227,5 +227,3 @@ export async function createInitialData(): Promise<void> {
     console.error("Error creating initial user data", error);
   }
 }
-
-    
