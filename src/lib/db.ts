@@ -17,9 +17,8 @@ async function createInitialData(): Promise<void> {
     batch.set(profileRef, newProfile);
     
     // Create Initial Products
-    const productsColRef = collection(db, 'products');
     initialProducts.forEach((product, index) => {
-      const newProductRef = doc(productsColRef); // Create a new doc ref for each product
+      const newProductRef = doc(collection(db, 'products')); // Create a new doc ref for each product
       const productWithOrder = { ...product, order: index };
       batch.set(newProductRef, productWithOrder);
     });
@@ -95,7 +94,7 @@ export async function addProduct(product: Omit<Product, 'id' | 'clicks' | 'conve
   try {
     const productsRef = collection(db, 'products');
     const productsSnap = await getDocs(productsRef);
-    const newOrder = productsSnap.size; // Use size for correct count
+    const newOrder = productsSnap.size;
 
     const newProductData = {
       ...product,
@@ -157,10 +156,10 @@ export async function deleteProduct(productId: string): Promise<{ success: boole
       const deletedOrder = productSnap.data().order;
       transaction.delete(productRef);
 
+      // Re-query inside transaction to get the latest state
       const productsQuery = query(collection(db, 'products'), orderBy('order'));
-      const productsSnap = await getDocs(productsQuery); // getDocs is fine outside transaction for reads
+      const productsSnap = await getDocs(productsQuery);
       
-      const updates: Promise<void>[] = [];
       productsSnap.docs.forEach(docSnap => {
           const p = docSnap.data();
           if (p.order > deletedOrder) {

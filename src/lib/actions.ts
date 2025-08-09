@@ -105,6 +105,7 @@ export async function handleProductSubmit(prevState: any, formData: FormData) {
     return {
       success: false,
       message: firstError || 'Validation Error.',
+      product: undefined,
     };
   }
     
@@ -121,11 +122,11 @@ export async function handleProductSubmit(prevState: any, formData: FormData) {
       revalidatePath('/preview/showcase');
       return { success: true, message: result.message, product: result.product };
     } else {
-      return { success: false, message: result.message };
+      return { success: false, message: result.message, product: undefined };
     }
   } catch (error) {
     console.error(error);
-    return { success: false, message: 'An unexpected error occurred while saving the product.' };
+    return { success: false, message: 'An unexpected error occurred while saving the product.', product: undefined };
   }
 }
 
