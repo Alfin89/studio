@@ -188,7 +188,7 @@ function DraggableRow({ product, index, moveRow, onEdit, onDelete, onDropRow }: 
   
     return (
       <TableRow ref={ref} style={{ opacity }} data-handler-id={handlerId} className={cn(isDragging && "bg-muted")}>
-        <TableCell className="w-[50px]">
+        <TableCell className="w-[50px] hidden sm:table-cell">
             <div ref={drag} className="cursor-move p-2">
                 <GripVertical className="h-5 w-5 text-muted-foreground" />
             </div>
@@ -346,7 +346,7 @@ export function ProductsClient() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="w-[50px]"><span className="sr-only">Drag</span></TableHead>
+                  <TableHead className="w-[50px] hidden sm:table-cell"><span className="sr-only">Drag</span></TableHead>
                   <TableHead className="hidden w-[100px] sm:table-cell"><span className="sr-only">Image</span></TableHead>
                   <TableHead>Name</TableHead>
                   <TableHead className="hidden md:table-cell">Clicks</TableHead>
@@ -358,7 +358,7 @@ export function ProductsClient() {
               <TableBody>
                 {[...Array(3)].map((_, i) => (
                   <TableRow key={i}>
-                    <TableCell className="w-[50px]"><Skeleton className="h-8 w-8" /></TableCell>
+                    <TableCell className="w-[50px] hidden sm:table-cell"><Skeleton className="h-8 w-8" /></TableCell>
                     <TableCell className="hidden sm:table-cell"><Skeleton className="w-16 h-16 rounded-md" /></TableCell>
                     <TableCell><Skeleton className="h-5 w-48" /></TableCell>
                     <TableCell className="hidden md:table-cell"><Skeleton className="h-5 w-16" /></TableCell>
@@ -393,7 +393,7 @@ export function ProductsClient() {
             <Table>
                 <TableHeader>
                 <TableRow>
-                    <TableHead className="w-[50px]"><span className="sr-only">Drag</span></TableHead>
+                    <TableHead className="w-[50px] hidden sm:table-cell"><span className="sr-only">Drag</span></TableHead>
                     <TableHead className="hidden w-[100px] sm:table-cell">
                     <span className="sr-only">Image</span>
                     </TableHead>
@@ -446,5 +446,3 @@ export function ProductsClient() {
     </>
   );
 }
-
-    
