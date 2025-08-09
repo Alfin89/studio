@@ -48,6 +48,7 @@ export default function DashboardLayout({
   const { toast } = useToast();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loadingProfile, setLoadingProfile] = useState(true);
+  const [shareLink, setShareLink] = useState('');
 
   useEffect(() => {
     setLoadingProfile(true);
@@ -60,12 +61,15 @@ export default function DashboardLayout({
       .finally(() => setLoadingProfile(false));
   }, []);
 
+  useEffect(() => {
+    // This ensures window is accessed only on the client side, preventing hydration mismatch.
+    setShareLink(`${window.location.origin}/preview/showcase`);
+  }, []);
+
   const handleLogout = async () => {
     // For now, just redirects to home
     router.push('/');
   }
-
-  const shareLink = `${typeof window !== 'undefined' ? window.location.origin : ''}/preview`;
 
   const copyToClipboard = () => {
     if(!shareLink) return;
@@ -128,7 +132,7 @@ export default function DashboardLayout({
                 </SidebarMenuItem>
                 <SidebarMenuItem>
                   <SidebarMenuButton asChild tooltip="My Site">
-                    <Link href={shareLink} target="_blank">
+                    <Link href="/preview/showcase" target="_blank">
                       <Share2 />
                       <span>My Site</span>
                     </Link>
