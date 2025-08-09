@@ -232,73 +232,77 @@ export function ProductDialog({ product, open, onOpenChange, onProductUpdate }: 
         <DialogHeader>
           <DialogTitle>{product ? 'Edit Product' : 'Add New Product'}</DialogTitle>
           <DialogDescription>
-            Fill in the details for your product. Click save when you&apos;re done.
+            Fill in the details for your product. Click save when you're done.
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
           <form action={submitFormAction} className="flex-1 flex flex-col overflow-hidden space-y-4">
             <ScrollArea className="flex-1 pr-6 -mr-6">
               <div className="space-y-4 py-4">
-                <FormField
-                  control={form.control}
-                  name="id"
-                  render={({ field }) => (
-                    <Input type="hidden" {...field} />
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="name"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Product Name</FormLabel>
-                      <FormControl>
-                        <Input placeholder="e.g. Ergonomic Mechanical Keyboard" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="affiliateLink"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Affiliate Link</FormLabel>
-                      <FormControl>
-                        <Input placeholder="https://your-affiliate-link.com" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="imageUrl"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Image URL</FormLabel>
-                      <div className="flex items-center">
+                <Input type="hidden" {...form.register('id')} />
+
+                <div className="space-y-2 rounded-lg border bg-card p-4">
+                  <FormField
+                    control={form.control}
+                    name="name"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Product Name</FormLabel>
                         <FormControl>
-                          <Input className="flex-1" placeholder="https://image-url.com/image.png" {...field} />
+                          <Input placeholder="e.g. Ergonomic Mechanical Keyboard" {...field} />
                         </FormControl>
-                        <AIImageButton form={form} />
-                      </div>
-                      <FormMessage />
-                    </FormItem>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+
+                <div className="space-y-2 rounded-lg border bg-card p-4">
+                  <FormField
+                    control={form.control}
+                    name="affiliateLink"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Affiliate Link</FormLabel>
+                        <FormControl>
+                          <Input placeholder="https://your-affiliate-link.com" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+
+                <div className="space-y-2 rounded-lg border bg-card p-4">
+                  <FormField
+                    control={form.control}
+                    name="imageUrl"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Image URL</FormLabel>
+                        <div className="flex items-center">
+                          <FormControl>
+                            <Input className="flex-1" placeholder="https://image-url.com/image.png" {...field} />
+                          </FormControl>
+                          <AIImageButton form={form} />
+                        </div>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  {imageUrl && (
+                    <div className="flex justify-center rounded-lg border border-dashed border-gray-900/25 p-4">
+                      <Image
+                        src={imageUrl}
+                        alt="Product image preview"
+                        width={200}
+                        height={200}
+                        className="rounded-md object-contain"
+                      />
+                    </div>
                   )}
-                />
-                {imageUrl && (
-                  <div className="flex justify-center rounded-lg border border-dashed border-gray-900/25 p-4">
-                    <Image
-                      src={imageUrl}
-                      alt="Product image preview"
-                      width={200}
-                      height={200}
-                      className="rounded-md object-contain"
-                    />
-                  </div>
-                )}
+                </div>
+
                 <div className="space-y-2 rounded-lg border bg-card p-4">
                   <FormField
                     control={form.control}
@@ -318,23 +322,26 @@ export function ProductDialog({ product, open, onOpenChange, onProductUpdate }: 
                     )}
                   />
                 </div>
-                <FormField
-                  control={form.control}
-                  name="description"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Description</FormLabel>
-                      <FormControl>
-                        <Textarea
-                          placeholder="A compelling product description..."
-                          className="min-h-[100px]"
-                          {...field}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+
+                <div className="space-y-2 rounded-lg border bg-card p-4">
+                  <FormField
+                    control={form.control}
+                    name="description"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Description</FormLabel>
+                        <FormControl>
+                          <Textarea
+                            placeholder="A compelling product description..."
+                            className="min-h-[100px]"
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
               </div>
             </ScrollArea>
             <DialogFooter className="mt-auto">
