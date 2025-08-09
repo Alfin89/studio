@@ -171,7 +171,7 @@ export async function deleteProduct(productId: string): Promise<{ success: boole
 
       // Re-query inside transaction to get the latest state
       const productsQuery = query(collection(db, 'products'), orderBy('order'));
-      const productsSnap = await getDocs(productsQuery);
+      const productsSnap = await transaction.get(productsQuery);
       
       productsSnap.docs.forEach(docSnap => {
           if (!docSnap.data()) return;
